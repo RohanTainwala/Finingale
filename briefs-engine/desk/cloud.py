@@ -92,11 +92,25 @@ class R2Storage:
         self.s3.delete_object(Bucket=self.bucket, Key=key)
 
 
+R2_KEYS = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
+
+
+class MissingStorageSecrets(RuntimeError):
+    """A GitHub job ran without the R2 secrets, so nothing could be saved."""
+
+
 def storage_from_env():
-    """R2 when its four settings are present (GitHub secrets), otherwise a local folder."""
+    """R2 when its four settings are present (GitHub secrets), otherwise a local folder.
+
+    On GitHub the local folder would vanish when the job ends, so a missing
+    secret stops the job instead of letting it report a success that saved nothing."""
     e = os.environ
-    if all(e.get(k) for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")):
+    if all(e.get(k) for k in R2_KEYS):
         return R2Storage(e["R2_ACCOUNT_ID"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"], e["R2_BUCKET"])
+    if e.get("GITHUB_ACTIONS") == "true":
+        missing = [k for k in R2_KEYS if not e.get(k)]
+        print("Missing repository secrets: " + ", ".join(missing))   # names only, never values
+        raise MissingStorageSecrets(", ".join(missing))
     return LocalStorage(e.get("FININGALE_STORAGE_DIR", os.path.join(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), "storage")))
 
