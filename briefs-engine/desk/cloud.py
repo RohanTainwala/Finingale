@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 
 
 class LocalStorage:
@@ -104,9 +105,14 @@ def storage_from_env():
 
     On GitHub the local folder would vanish when the job ends, so a missing
     secret stops the job instead of letting it report a success that saved nothing."""
-    e = os.environ
+    e = {k: v.strip() for k, v in os.environ.items()}   # stray spaces or line breaks from copying
     if all(e.get(k) for k in R2_KEYS):
-        return R2Storage(e["R2_ACCOUNT_ID"], e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"], e["R2_BUCKET"])
+        acct = e["R2_ACCOUNT_ID"]
+        if not re.fullmatch(r"[0-9a-f]{32}", acct):
+            # Shape only, never the value: an Account ID is 32 characters of 0-9 and a-f.
+            print(f"R2_ACCOUNT_ID does not look like an Account ID ({len(acct)} characters; "
+                  "expected 32 of 0-9 and a-f). Re-enter it with nothing else in the box.")
+        return R2Storage(acct, e["R2_ACCESS_KEY_ID"], e["R2_SECRET_ACCESS_KEY"], e["R2_BUCKET"])
     if e.get("GITHUB_ACTIONS") == "true":
         missing = [k for k in R2_KEYS if not e.get(k)]
         print("Missing repository secrets: " + ", ".join(missing))   # names only, never values
