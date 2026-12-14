@@ -72,7 +72,8 @@ press_feeds:
   - {name: Business Standard Markets, url: "https://www.business-standard.com/rss/markets-106.rss"}
   - {name: Mint Markets,           url: "https://www.livemint.com/rss/markets"}
   - {name: Mint Companies,         url: "https://www.livemint.com/rss/companies"}
-  - {name: Financial Express Market, url: "https://www.financialexpress.com/market/feed/"}
+  # Financial Express is off: its site refuses GitHub's servers (HTTP 403).
+  # - {name: Financial Express Market, url: "https://www.financialexpress.com/market/feed/"}
   - {name: BusinessLine Markets,   url: "https://www.thehindubusinessline.com/markets/feeder/default.rss"}
 
 # News APIs: wider coverage than RSS, with articles tagged to NSE tickers.
