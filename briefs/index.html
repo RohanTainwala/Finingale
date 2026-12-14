@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Daily Position Brief | Finingale</title>
+<style>
+/* ==========================================================================
+   Finingale shared theme
+   Link this file from any page:
+     
+   Change the colours or the page background here and every page that
+   links this file updates at once.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap');
+
+:root {
+  /* Palette */
+  --paper:     #FAFDFB;   /* page background (white with a hint of green) */
+  --white:     #FFFFFF;
+  --mint:      #E3F4E8;   /* light green bands and panels */
+  --mint-2:    #D2ECDA;   /* extrusion edge on light surfaces */
+  --sage:      #A8DDB9;   /* light green highlight */
+  --leaf:      #3FA36B;   /* mid green */
+  --fern:      #1E7A4C;   /* primary actions and links */
+  --fern-deep: #145C38;   /* extrusion edge on green buttons */
+  --evergreen: #0F3D2E;   /* headings and main text */
+  --ink-2:     #4A6358;   /* secondary text */
+  --line:      #CFE5D6;   /* hairlines and borders */
+  --marigold:  #F3B61F;   /* small warm accent, used sparingly */
+
+  /* Page background: edit this one value to change it site-wide */
+  --page-bg:
+    radial-gradient(1200px 600px at 85% -10%, #E3F4E8 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, #EEF8F1 0%, transparent 55%),
+    var(--paper);
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+
+  /* Depth */
+  --lift: 0 1px 2px rgba(15,61,46,.06), 0 12px 28px -12px rgba(15,61,46,.18);
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --max: 1200px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--evergreen);
+  background: var(--page-bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
+
+/* ---------- Nav ---------- */
+.site-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(250,253,251,.82);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.site-nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
+.brand {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.6rem;
+  letter-spacing: -0.03em; text-decoration: none; color: var(--evergreen);
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; background: var(--fern);
+  box-shadow: 0 4px 0 var(--fern-deep); position: relative; top: -2px;
+  display: grid; place-items: center;
+}
+.brand-mark::after { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--marigold); }
+.nav-links { display: flex; align-items: center; gap: 6px; list-style: none; }
+.nav-links a {
+  text-decoration: none; font-size: .95rem; font-weight: 500; color: var(--ink-2);
+  padding: 8px 14px; border-radius: 999px; transition: background .2s, color .2s;
+}
+.nav-links a:hover { background: var(--mint); color: var(--evergreen); }
+.nav-links a[aria-current="page"] { color: var(--evergreen); background: var(--mint); }
+.nav-toggle {
+  display: none; background: var(--white); border: 1px solid var(--line); border-radius: 12px;
+  width: 44px; height: 44px; cursor: pointer; box-shadow: 0 3px 0 var(--mint-2);
+}
+.nav-toggle span { display: block; width: 18px; height: 2px; background: var(--evergreen); margin: 4px auto; border-radius: 2px; transition: transform .25s, opacity .25s; }
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* ---------- Buttons (extruded, press down on click) ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--font-body); font-weight: 600; font-size: 1rem;
+  text-decoration: none; border-radius: 14px; padding: 14px 24px;
+  border: 0; cursor: pointer; position: relative;
+  transition: transform .12s ease, box-shadow .12s ease, background .2s;
+}
+.btn-primary { background: var(--fern); color: var(--white); box-shadow: 0 5px 0 var(--fern-deep), 0 14px 24px -10px rgba(20,92,56,.55); }
+.btn-primary:hover { background: #22875A; }
+.btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--fern-deep), 0 6px 12px -8px rgba(20,92,56,.5); }
+.btn-soft { background: var(--white); color: var(--evergreen); box-shadow: inset 0 0 0 1px var(--line), 0 5px 0 var(--mint-2); }
+.btn-soft:hover { background: var(--mint); }
+.btn-soft:active { transform: translateY(4px); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--mint-2); }
+.btn-sm { padding: 10px 18px; font-size: .92rem; border-radius: 12px; }
+
+/* ---------- Extruded surface (the 3D card language) ---------- */
+.slab {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 0 var(--mint-2), var(--lift);
+}
+
+/* ---------- Footer ---------- */
+.site-footer { background: var(--evergreen); color: #CFE5D6; margin-top: 120px; }
+.site-footer .wrap { padding-top: 72px; padding-bottom: 40px; }
+.footer-top { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 40px; padding-bottom: 48px; border-bottom: 1px solid rgba(207,229,214,.18); }
+.footer-brand { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; color: var(--white); letter-spacing: -0.03em; }
+.footer-tag { margin-top: 10px; font-size: .95rem; color: #A9C9B6; max-width: 280px; }
+.footer-col h4 { font-family: var(--font-body); font-size: .95rem; font-weight: 600; color: var(--sage); margin-bottom: 14px; letter-spacing: 0; }
+.footer-col ul { list-style: none; display: grid; gap: 9px; }
+.footer-col a { text-decoration: none; font-size: .95rem; color: #CFE5D6; }
+.footer-col a:hover { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }
+.footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 28px; font-size: .88rem; color: #A9C9B6; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .wrap { padding: 0 20px; }
+  .nav-toggle { display: block; }
+  .nav-links {
+    position: absolute; top: 72px; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+    padding: 10px 16px 18px; display: none;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 12px 14px; font-size: 1.05rem; }
+  .nav-cta-desktop { display: none; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) { .footer-top { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+</style>
+<style>
+/* ---------- Daily Position Brief (private area) ---------- */
+[hidden] { display: none !important; }
+main.wrap { padding-top: 36px; padding-bottom: 64px; }
+.eyebrow { display:inline-flex; align-items:center; gap:8px; font: 600 12px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color: var(--fern); background: var(--mint); border-radius: 999px; padding: 5px 12px; }
+.eyebrow i { width:7px; height:7px; border-radius:50%; background: var(--fern); }
+.brief-hero h1 { font-family: var(--font-display); color: var(--evergreen); font-size: clamp(30px, 4.4vw, 46px); line-height:1.08; margin: 14px 0 10px; letter-spacing:-.02em; }
+.brief-hero p.lead { color: var(--ink-2); max-width: 680px; font-size: 17px; margin: 0 0 14px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 26px; }
+.chip { background: var(--white); border:1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: var(--ink-2); }
+.chip b { color: var(--evergreen); font-weight:600; }
+.chip.bad { border-color:#f1c27d; background:#FFF8E6; color:#7a5300; }
+.grid2 { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 22px; align-items:start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.grid2 > div { min-width: 0; }
+@media (max-width: 560px) { .panel { padding: 18px 14px 20px; } .tbl td, .tbl th { padding-left: 5px; padding-right: 5px; } .links a { padding: 4px 9px; } .tbl.acc th:nth-child(2), .tbl.acc td:nth-child(2), .tbl.acc th:nth-child(3), .tbl.acc td:nth-child(3) { display: none; } }
+.panel { background: var(--white); border:1px solid var(--line); border-radius: var(--radius-lg); padding: 22px 22px 24px; box-shadow: 0 6px 0 var(--mint-2), var(--lift); margin-bottom: 22px; min-width:0; }
+.panel h2 { font-family: var(--font-display); color: var(--evergreen); font-size: 22px; margin: 0 0 4px; letter-spacing:-.01em; }
+.panel .sub { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; }
+.today-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom: 14px; }
+.today-date { font: 600 15px var(--font-body); color: var(--evergreen); }
+.tbl { width:100%; border-collapse: collapse; font-size: 14.5px; }
+.tbl th { text-align:left; font-weight:600; color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing:.05em; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 11px 8px; border-bottom: 1px solid #EAF4ED; vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td.n, .tbl th.n { text-align:right; font-variant-numeric: tabular-nums; }
+.tbl .acct { font-weight:600; color: var(--evergreen); }
+.hi { color:#B42318; font-weight:700; }
+.links { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+.links a { font-size: 13.5px; font-weight:600; color: var(--fern); text-decoration:none; border:1px solid var(--line); border-radius: 999px; padding: 4px 11px; white-space:nowrap; }
+.links a:hover { background: var(--mint); }
+.scroll { overflow-x:auto; }
+.empty { color: var(--ink-2); background: var(--paper); border:1px dashed var(--line); border-radius: var(--radius-md); padding: 16px; }
+.warnbox { background:#FFF8E6; border:1px solid #f1c27d; border-radius: var(--radius-md); padding: 10px 14px; font-size: 14px; color:#5c4200; margin-top: 14px; }
+.warnbox div + div { margin-top: 4px; }
+.drop { border: 2px dashed var(--sage); border-radius: var(--radius-md); background: var(--paper); padding: 24px 14px; text-align:center; cursor:pointer; color: var(--ink-2); transition: background .15s; }
+.drop:hover, .drop.over { background: var(--mint); }
+.drop b { color: var(--evergreen); display:block; font-size: 15.5px; margin-bottom: 3px; }
+.drop:focus-visible, .btn:focus-visible, .links a:focus-visible, summary:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.stats { display:flex; flex-wrap:wrap; gap:8px; margin: 12px 0 10px; }
+.stat { background: var(--mint); border-radius: var(--radius-sm); padding: 6px 11px; font-size: 13.5px; color: var(--ink-2); }
+.stat b { color: var(--evergreen); font-size: 15px; }
+.mini { font-size: 13px; }
+.mini th, .mini td { padding: 6px 8px; white-space: nowrap; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 14px; align-items:center; }
+.msg { margin-top: 12px; font-size: 14.5px; min-height: 1.4em; }
+.msg.ok { color: var(--fern); } .msg.bad { color: #B42318; }
+.meta { font-size: 13.5px; color: var(--ink-2); margin-top: 14px; padding-top: 12px; border-top: 1px solid #EAF4ED; }
+.meta a { color: var(--fern); font-weight:600; }
+details.day { border-top: 1px solid #EAF4ED; padding: 10px 0; }
+details.day:first-of-type { border-top: 0; }
+details.day summary { cursor:pointer; display:flex; justify-content:space-between; gap:10px; font-weight:600; color: var(--evergreen); list-style: none; }
+details.day summary::-webkit-details-marker { display:none; }
+details.day summary::before { content: "+"; color: var(--fern); margin-right: 8px; font-weight:700; }
+details.day[open] summary::before { content: "\2212"; }
+details.day summary span { margin-right:auto; }
+details.day summary small { color: var(--ink-2); font-weight:500; }
+details.day .tbl { margin-top: 8px; }
+.kv { display:grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.kv dt { color: var(--ink-2); } .kv dd { margin:0; color: var(--evergreen); font-weight:500; }
+.gate { text-align:center; padding: 40px 18px; }
+.gate h2 { margin-bottom: 8px; }
+.sr { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<header class="site-nav">
+  <div class="wrap">
+    <a href="index.html" class="brand" aria-label="Finingale home"><span class="brand-mark" aria-hidden="true"></span>Finingale</a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="articles.html">Articles</a></li>
+      <li><a href="calculators.html">Calculators</a></li>
+      <li><a href="dcf-model-builder.html">DCF model</a></li>
+      <li><a href="daily-scanner.html">Daily scanner</a></li>
+      <li><a href="index.html#digital-assets">Digital assets</a></li>
+      <li><a href="finingale-letstalk.html">Let's talk</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="brief-hero">
+    <span class="eyebrow"><i></i>Private</span>
+    <h1>Daily Position Brief</h1>
+    <p class="lead">Every weekday at 06:30 IST, one report per account: the filings and market news on its holdings,
+    with price context from the Finingale daily scanner. Upload the positions in the evening; download the reports in the morning.</p>
+    <div class="chips" id="chips"><span class="chip">Loading…</span></div>
+  </section>
+
+  <div id="gate" hidden class="panel gate"></div>
+
+  <div class="grid2" id="app">
+    <div>
+      <section class="panel" aria-labelledby="h-today">
+        <div class="today-head">
+          <div>
+            <h2 id="h-today">Today's reports</h2>
+            <div class="today-date" id="today-date"></div>
+          </div>
+          <a class="btn btn-primary" id="zip" href="#" hidden>Download all (zip)</a>
+        </div>
+        <div id="today"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-earlier">
+        <h2 id="h-earlier">Earlier reports</h2>
+        <p class="sub">The last 30 days. Each day has a zip of every account's PDF.</p>
+        <div id="earlier"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" aria-labelledby="h-upload">
+        <h2 id="h-upload">This evening's positions</h2>
+        <p class="sub">CSV or Excel with <b>account</b> and <b>symbol</b> columns (quantity, side, book and aliases are optional).
+        The next morning's reports use the latest upload.</p>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="drop-help">
+          <b>Drop the file here</b><span id="drop-help">or click to choose a .csv or .xlsx file</span>
+        </div>
+        <input type="file" id="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr" aria-label="Choose positions file">
+        <div id="preview"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="upload" disabled>Upload positions</button>
+          <a class="btn btn-soft btn-sm" href="positions_template.xlsx" download>Excel template</a>
+          <a class="btn btn-soft btn-sm" href="positions_template.csv" download>CSV template</a>
+        </div>
+        <div class="msg" id="upmsg" role="status" aria-live="polite"></div>
+        <div class="meta" id="current"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-status">
+        <h2 id="h-status">Run status</h2>
+        <dl class="kv" id="status"></dl>
+        <div class="actions" id="run-wrap" hidden>
+          <button class="btn btn-soft btn-sm" id="runnow">Make today's reports now</button>
+        </div>
+        <div class="msg" id="runmsg" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">Finingale</div>
+        <p class="footer-tag">Financial engineering meets data mastery. Built by Rohan Tainwala.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Pages</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="articles.html">Articles</a></li>
+          <li><a href="calculators.html">Calculators</a></li>
+          <li><a href="dcf-model-builder.html">DCF model</a></li>
+          <li><a href="daily-scanner.html">Daily scanner</a></li>
+          <li><a href="index.html#digital-assets">Digital assets</a></li>
+          <li><a href="finingale-letstalk.html">Let's talk</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Popular tools</h4>
+        <ul>
+          <li><a href="dcf-model-builder.html">DCF model builder</a></li>
+          <li><a href="calc-16-dcf.html">DCF valuation</a></li>
+          <li><a href="calc-17-gpu-fleet-economics.html">GPU fleet economics</a></li>
+          <li><a href="settlement_calc.html">Settlement cost analyser</a></li>
+          <li><a href="rwa_monitor.html">Tokenised asset monitor</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Articles</h4>
+        <ul>
+          <li><a href="article-01-the-investor-nobody-talks-about.html">The investor nobody talks about</a></li>
+          <li><a href="article-02-kelly-criterion.html">The Kelly criterion</a></li>
+          <li><a href="article-03-esg.html">Science and finance</a></li>
+          <li><a href="article-04-risk-free-rate.html">Risk-free, is it though?</a></li>
+          <li><a href="article-05-us-markets.html">The architecture of US markets</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Finingale, Rohan Tainwala</span>
+      <span>For educational purposes only. Not financial advice.</span>
+    </div>
+  </div>
+</footer>
+<script>
+/* Mobile menu */
+(function () {
+  const btn = document.querySelector('.nav-toggle');
+  const links = document.getElementById('nav-links');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const API = "/briefs/api/";
+  const istDate = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const fmtTime = (iso) => iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) + " IST" : "never";
+  const fmtDay = (d) => new Date(d + "T12:00:00+05:30").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const fileUrl = (date, f, view) => API + "file?key=" + encodeURIComponent(`reports/${date}/${f}`) + (view ? "&view=1" : "");
+
+  async function api(path, opts) {
+    const r = await fetch(API + path, { credentials: "same-origin", ...opts });
+    let body = null;
+    try { body = await r.json(); } catch (e) {}
+    if (!r.ok) { const err = new Error((body && body.error) || `Error ${r.status}`); err.status = r.status; throw err; }
+    return body;
+  }
+
+  function gate(title, text) {
+    $("app").hidden = true; $("gate").hidden = false;
+    $("gate").innerHTML = `<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p>`;
+    $("chips").innerHTML = "";
+  }
+
+  function accountTable(day) {
+    const rows = day.accounts.map((a) => `<tr>
+      <td class="acct">${esc(a.name)}</td>
+      <td class="n">${a.holdings}</td><td class="n">${a.items}</td>
+      <td class="n">${a.high ? `<span class="hi">${a.high}</span>` : "0"}</td>
+      <td><div class="links">${a.files.pdf ? `<a href="${fileUrl(day.date, a.files.pdf)}">PDF</a>` : ""}
+        <a href="${fileUrl(day.date, a.files.html, true)}" target="_blank" rel="noopener">View</a></div></td></tr>`).join("");
+    return `<div class="scroll"><table class="tbl acc"><thead><tr><th>Account</th><th class="n">Holdings</th><th class="n">Items</th><th class="n">High</th><th class="n"><span class="sr">Files</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  function renderReports(index, status) {
+    const today = istDate();
+    $("today-date").textContent = fmtDay(today);
+    const t = index.find((d) => d.date === today);
+    if (t) {
+      $("zip").hidden = false; $("zip").href = fileUrl(t.date, t.zip);
+      $("today").innerHTML = accountTable(t) +
+        `<p class="sub" style="margin:12px 0 0">Covering ${fmtTime(t.period && t.period.from)} to ${fmtTime(t.period && t.period.to)}.</p>` +
+        (t.warnings && t.warnings.length ? `<div class="warnbox"><b>Positions sheet:</b>${t.warnings.map((w) => `<div>${esc(w)}</div>`).join("")}</div>` : "");
+    } else {
+      $("zip").hidden = true;
+      const last = index[0];
+      $("today").innerHTML = `<div class="empty">Today's reports are made at 06:30 IST on weekdays.` +
+        (status.last_report_error ? ` <b>Last run:</b> ${esc(status.last_report_error)}` : "") +
+        (last ? ` The latest available are from <b>${esc(fmtDay(last.date))}</b>, below.` : "") + `</div>`;
+    }
+    const earlier = index.filter((d) => d.date !== today);
+    $("earlier").innerHTML = earlier.length ? earlier.map((d) => `<details class="day">
+        <summary><span>${esc(fmtDay(d.date))}</span><small>${d.accounts.length} account${d.accounts.length === 1 ? "" : "s"}</small></summary>
+        <div class="links" style="justify-content:flex-start;margin-top:10px"><a href="${fileUrl(d.date, d.zip)}">Download all (zip)</a></div>
+        ${accountTable(d)}</details>`).join("")
+      : `<div class="empty">Earlier reports will appear here.</div>`;
+  }
+
+  function renderStatus(s) {
+    const src = s.sources ? `${s.sources.ok} of ${s.sources.total} sources working` : "not yet";
+    $("chips").innerHTML = [
+      s.user ? `<span class="chip">Signed in as <b>${esc(s.user)}</b></span>` : "",
+      `<span class="chip">Last collection <b>${esc(fmtTime(s.last_collect))}</b></span>`,
+      s.sources ? `<span class="chip${s.sources.failing && s.sources.failing.length ? " bad" : ""}">${esc(src)}</span>` : "",
+    ].join("");
+    const p = s.positions;
+    $("status").innerHTML = [
+      ["Last collection", fmtTime(s.last_collect)],
+      ["Sources", src + (s.sources && s.sources.failing && s.sources.failing.length ? `; not answering: ${s.sources.failing.join(", ")}` : "")],
+      ["Last reports", s.last_report ? fmtTime(s.last_report) : "none yet"],
+      ["Prices", s.prices ? `${s.prices.priced} of ${s.prices.stocks} stocks` : "not yet"],
+    ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    $("current").innerHTML = p ? `Current file: <b>${esc(p.filename || "positions")}</b>, uploaded ${esc(fmtTime(p.uploaded_at))}` +
+        (p.uploaded_by ? ` by ${esc(p.uploaded_by)}` : "") + (p.rows != null ? ` · ${p.rows} rows, ${p.accounts} accounts, ${p.stocks} stocks` : "") +
+        ` · <a href="${API}positions?download=1">Download it</a>`
+      : "No positions uploaded yet.";
+    $("run-wrap").hidden = !s.run_available;
+  }
+
+  async function load() {
+    try {
+      const [status, index] = await Promise.all([api("status"), api("reports")]);
+      $("app").hidden = false; $("gate").hidden = true;
+      renderStatus(status); renderReports(index || [], status);
+    } catch (e) {
+      if (e.status === 401) gate("Please sign in", "Your sign-in has expired. Reload the page to sign in again.");
+      else if (e.status === 503) gate("Sign-in is not set up yet", e.message);
+      else gate("Couldn't load the reports", e.message);
+    }
+  }
+
+  // ---------- upload ----------
+  let chosen = null;
+  const drop = $("drop"), input = $("file");
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => e.dataTransfer.files[0] && pick(e.dataTransfer.files[0]));
+  input.addEventListener("change", () => input.files[0] && pick(input.files[0]));
+
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim() !== ""));
+  }
+
+  async function pick(f) {
+    $("upmsg").textContent = ""; $("upmsg").className = "msg";
+    const buf = new Uint8Array(await f.arrayBuffer());
+    chosen = { name: f.name, buf };
+    let html = `<div class="stats"><span class="stat"><b>${esc(f.name)}</b></span><span class="stat">${(f.size / 1024).toFixed(1)} KB</span>`;
+    let ok = true;
+    if (buf[0] === 0x50 && buf[1] === 0x4b) {
+      html += `</div><p class="sub" style="margin:0">Excel file. It will be checked when the reports are made.</p>`;
+    } else {
+      const rows = parseCSV(new TextDecoder().decode(buf).replace(/^\uFEFF/, ""));
+      const head = (rows[0] || []).map((h) => h.trim().toLowerCase());
+      const si = head.indexOf("symbol"), ai = head.indexOf("account"), body = rows.slice(1);
+      const accounts = new Set(body.map((r) => ((ai >= 0 ? r[ai] : "") || "Desk").trim()));
+      const stocks = new Set(body.map((r) => (r[si] || "").trim().toUpperCase()).filter(Boolean));
+      html += `<span class="stat"><b>${body.length}</b> rows</span><span class="stat"><b>${accounts.size}</b> accounts</span><span class="stat"><b>${stocks.size}</b> stocks</span></div>`;
+      if (si < 0) { ok = false; html += `<div class="warnbox">The first row needs a <b>symbol</b> column.</div>`; }
+      else {
+        html += `<div class="scroll"><table class="tbl mini"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>` +
+          body.slice(0, 4).map((r) => `<tr>${head.map((_, i) => `<td>${esc(r[i])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>` +
+          (body.length > 4 ? `<p class="sub" style="margin:6px 0 0">Showing 4 of ${body.length} rows.</p>` : "");
+        if (ai < 0) html += `<div class="warnbox">No <b>account</b> column: everything will be one account ("Desk").</div>`;
+      }
+    }
+    $("preview").innerHTML = html;
+    $("upload").disabled = !ok;
+  }
+
+  $("upload").addEventListener("click", async () => {
+    if (!chosen) return;
+    $("upload").disabled = true; $("upmsg").className = "msg"; $("upmsg").textContent = "Uploading…";
+    try {
+      const meta = await api("positions", { method: "POST", body: chosen.buf,
+        headers: { "x-filename": chosen.name, "content-type": "application/octet-stream" } });
+      $("upmsg").className = "msg ok";
+      $("upmsg").textContent = `Uploaded. Tomorrow's reports will use it` + (meta.rows != null ? ` (${meta.rows} rows, ${meta.accounts} accounts).` : ".");
+      chosen = null; $("preview").innerHTML = ""; input.value = "";
+      load();
+    } catch (e) {
+      $("upmsg").className = "msg bad"; $("upmsg").textContent = e.message; $("upload").disabled = false;
+    }
+  });
+
+  $("runnow").addEventListener("click", async () => {
+    $("runnow").disabled = true; $("runmsg").className = "msg"; $("runmsg").textContent = "Starting…";
+    try {
+      await api("run", { method: "POST" });
+      $("runmsg").className = "msg ok"; $("runmsg").textContent = "Started. The reports appear here in about 5 minutes; reload the page then.";
+    } catch (e) { $("runmsg").className = "msg bad"; $("runmsg").textContent = e.message; }
+    finally { $("runnow").disabled = false; }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

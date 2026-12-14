@@ -5,8 +5,24 @@
   "observability": {
     "enabled": true
   },
+  // The site is still served from this folder. worker.js only answers
+  // /briefs/api/*, the private Daily Position Brief area.
+  "main": "worker.js",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/briefs/api/*"]
+  },
+  // Private storage for positions and reports (Cloudflare R2). Create the
+  // bucket first (Storage & databases → R2 → Create bucket), with this name.
+  "r2_buckets": [
+    { "binding": "BRIEFS", "bucket_name": "finingale-briefs" }
+  ],
+  "vars": {
+    // From Zero Trust → Access → Applications → your /briefs app (see the setup guide).
+    // The API refuses every request until both are set.
+    "ACCESS_TEAM_DOMAIN": "finingale.cloudflareaccess.com",
+    "ACCESS_AUD": "947c79e64a4e78f6b913596566572c90598a6b96258cde59f42f77cb1be940ae"
   },
   "compatibility_flags": [
     "nodejs_compat"

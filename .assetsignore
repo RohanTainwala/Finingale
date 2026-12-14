@@ -1,2 +1,7 @@
+worker.js
+wrangler.jsonc
+test
+node_modules
+.git
 .github
 tools
