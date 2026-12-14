@@ -1,0 +1,9 @@
+account,symbol,quantity,side,avg_price,book,trader,aliases,notes
+Alpha Fund,HDFCBANK,5000,long,985.50,Banks,AK,,Core position
+Alpha Fund,INFY,4000,long,1495.25,IT,SM,Infosys,Into results
+Alpha Fund,SBI,6000,long,812.00,Banks,AK,,Check symbol
+Beta PMS,NYKAA,20000,short,252.10,Consumer,RT,Nykaa,Pair vs DMART
+Beta PMS,ITC,10000,short,410.40,Consumer,RT,,
+Beta PMS,HDFCBANK,2000,long,990.00,Banks,RT,,
+Prop Book,RELIANCE,3000,long,1380.00,Energy,AK,RIL,
+Prop Book,INFY,1000,long,1501.00,IT,SM,Infosys,

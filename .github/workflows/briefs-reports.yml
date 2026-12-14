@@ -1,0 +1,51 @@
+name: Briefs - morning reports
+
+on:
+  schedule:
+    - cron: "0 1 * * 1-5"        # 06:30 IST, Monday to Friday (Monday covers the weekend)
+    - cron: "45 1 * * 1-5"       # backup at 07:15 IST if GitHub starts the first one late;
+                                  # it does nothing when today's reports already exist
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Make today's reports again"
+        type: boolean
+        default: false
+
+concurrency:
+  group: finingale-briefs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: briefs-engine
+    env:
+      FININGALE_QUIET: "1"        # public logs: counts only, never accounts or symbols
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: briefs-engine/requirements.txt
+      - run: pip install -q -r requirements.txt
+      # PDFs are printed with the Chrome that GitHub's runners already have; this
+      # fetches Playwright's own Chromium only if that Chrome is missing.
+      - name: Check the PDF printer
+        run: python -c "from playwright.sync_api import sync_playwright as p; b=p().start().chromium.launch(channel='chrome'); b.close()" || python -m playwright install --with-deps chromium
+      - name: Collect, then make the reports
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          MARKETAUX_API_KEY: ${{ secrets.MARKETAUX_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python cloud_run.py reports ${{ inputs.force && '--force' || '' }}

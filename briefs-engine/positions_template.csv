@@ -1,0 +1,6 @@
+account,symbol,quantity,side,book,aliases
+A01,HDFCBANK,5000,long,Banks,
+A01,INFY,4000,long,IT,Infosys
+A02,NYKAA,-20000,short,Consumer,Nykaa
+A02,ITC,10000,short,Consumer,
+A03,RELIANCE,,,Energy,RIL

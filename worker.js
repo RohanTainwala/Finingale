@@ -185,7 +185,7 @@ async function uploadPositions(request, env, who) {
 
 async function runNow(env) {
   if (!env.GH_TOKEN || !env.GH_REPO) return json({ error: "Run now is not set up (GH_TOKEN and GH_REPO)." }, 501);
-  const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/reports.yml/dispatches`, {
+  const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/${env.GH_WORKFLOW || "briefs-reports.yml"}/dispatches`, {
     method: "POST",
     headers: { "Authorization": `Bearer ${env.GH_TOKEN}`, "Accept": "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "finingale-briefs", "Content-Type": "application/json" },
