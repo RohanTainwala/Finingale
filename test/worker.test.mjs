@@ -101,7 +101,7 @@ await t("run now: off unless configured; starts the GitHub workflow when it is",
   assert.equal((await call(env(), "/briefs/api/run", { method: "POST" })).r.status, 501);
   ghCalls = [];
   const { r } = await call(env({ GH_TOKEN: "t", GH_REPO: "me/briefs" }), "/briefs/api/run", { method: "POST" });
-  assert.equal(r.status, 200); assert.match(ghCalls[0].url, /me\/briefs\/actions\/workflows\/reports.yml\/dispatches/);
+  assert.equal(r.status, 200); assert.match(ghCalls[0].url, /me\/briefs\/actions\/workflows\/briefs-reports.yml\/dispatches/);
   assert.deepEqual(JSON.parse(ghCalls[0].opts.body).inputs, { force: "true" });
 });
 await t("unknown API route -> 404", async () => {

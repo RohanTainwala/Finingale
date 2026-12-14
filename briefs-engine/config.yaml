@@ -1,0 +1,122 @@
+# Finingale Desk Monitor: settings
+# Positions live in positions.csv (or positions.xlsx). Your team edits that file;
+# the monitor re-reads it on every cycle, so changes show up within minutes.
+
+positions_file: positions.csv     # one sheet with an "account" column, or a folder
+                                  # with one sheet per account (file name = account)
+accounts_file: accounts.yaml     # optional: per-account market/sector news switches
+timezone: Asia/Kolkata
+
+# How often to check every source.
+poll_minutes_market_hours: 2      # 09:00–16:00 IST, Mon–Fri. Keep this frequent even in next-day
+                                  # mode: the exchange feeds only hold recent items.
+poll_minutes_off_hours: 10
+market_open: "09:00"
+market_close: "16:00"
+
+# Next-morning reports (run.py --collect during the day, run.py --reports in the morning).
+reports:
+  output_dir: reports
+  pdf: true                       # one A4 PDF per account, plus a zip of all of them
+  prices: true                    # price context and scanner setups (Yahoo daily closes)
+  keep_days: 30                   # reports kept for download on finingale.com/briefs
+  email_to: []                    # optional: also email each report, e.g. [you@yourfirm.com]
+                                  # (needs SMTP_HOST/SMTP_USER/SMTP_PASS). Leave empty for download only.
+
+# Delivery mode for the live monitor (run.py --watch).
+# Next-day mode (default): one digest each weekday morning with everything
+# since the previous digest, grouped by position. The monitor still checks
+# the feeds all day, so nothing scrolls off the exchange's feed unseen.
+instant_alerts: false
+briefs:
+  daily: "08:00"
+# Same-day mode: set instant_alerts: true and use, for example:
+#   briefs: {pre_open: "08:45", close: "15:45"}
+
+# What triggers an instant alert (when instant_alerts is true): high | medium | low
+alert_level: high
+
+# PRIVACY: when true, the monitor never sends your stock names to any outside
+# service. It downloads broad public feeds (all NSE filings, whole-market news)
+# and filters them on your own machine. Nobody outside can infer your book.
+# Set to false to add per-company Google News searches (more news, but each
+# search reveals a company name to Google).
+private_mode: true
+
+# Company master list from NSE (symbol, name, ISIN). Used to check the
+# positions sheet and to match news headlines to company names.
+equity_master_url: https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv
+
+# Official exchange feeds. Check each URL once in a browser after setup;
+# exchanges occasionally move files.
+feeds:
+  - {name: NSE announcements,   source: nse, category: announcement,  url: "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"}
+  - {name: NSE board meetings,  source: nse, category: board_meeting, url: "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml"}
+  - {name: NSE results,         source: nse, category: results,       url: "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"}
+  - {name: NSE corporate actions, source: nse, category: corporate_action, url: "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml"}
+  - {name: NSE insider trading, source: nse, category: insider,       url: "https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml"}
+  - {name: NSE SAST Reg 29,     source: nse, category: stake_change,  url: "https://nsearchives.nseindia.com/content/RSS/Sast_Regulation29.xml"}
+  - {name: NSE encumbrance,     source: nse, category: pledge,        url: "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml"}
+  - {name: NSE circulars,       source: nse_circular, category: circular, url: "https://nsearchives.nseindia.com/content/RSS/Circulars.xml"}
+
+# Whole-market business news (headline + link), matched to your stocks on this
+# machine. Run `python run.py --check-feeds` after setup: it tests each feed and
+# shows how recent its newest item is. Remove any that fail or that compliance
+# is not comfortable with, and add others (any RSS feed works).
+press_feeds:
+  - {name: ET Markets,             url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"}
+  - {name: ET Stocks,              url: "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"}
+  - {name: Moneycontrol Latest,    url: "https://www.moneycontrol.com/rss/latestnews.xml"}
+  - {name: Moneycontrol Markets,   url: "https://www.moneycontrol.com/rss/marketreports.xml"}
+  - {name: Moneycontrol Business,  url: "https://www.moneycontrol.com/rss/business.xml"}
+  - {name: Business Standard Markets, url: "https://www.business-standard.com/rss/markets-106.rss"}
+  - {name: Mint Markets,           url: "https://www.livemint.com/rss/markets"}
+  - {name: Mint Companies,         url: "https://www.livemint.com/rss/companies"}
+  - {name: Financial Express Market, url: "https://www.financialexpress.com/market/feed/"}
+  - {name: BusinessLine Markets,   url: "https://www.thehindubusinessline.com/markets/feeder/default.rss"}
+
+# News APIs: wider coverage than RSS, with articles tagged to NSE tickers.
+# Marketaux tags about 2,160 NSE companies (including small caps). Plans from
+# US$29/month; check its terms for internal business use before relying on it.
+# PRIVACY: this sends your symbols to Marketaux (queries, not quantities).
+news_apis:
+  - name: Marketaux
+    type: marketaux
+    enabled: false            # set true and set MARKETAUX_API_KEY
+    key_env: MARKETAUX_API_KEY
+    min_match_score: 10       # raise to cut loosely-related articles
+    limit: 50
+
+# Market-wide news: headlines with any of these words go in a MARKET section.
+market_news:
+  enabled: true
+  max_per_digest: 15
+  keywords: [RBI, repo rate, monetary policy, SEBI, Nifty, Sensex, FII, FPI, FPIs, foreign investors,
+             rupee, crude oil, Brent, inflation, CPI, WPI, GDP, Union Budget, GST, US Fed, Federal Reserve,
+             bond yields, F&O expiry, market outlook, tariff, IPO market]
+
+# Sector news per book: keys must match the "book" column in the positions sheet.
+# Headlines that match go in a SECTOR section for that book.
+sectors:
+  Banks:    [banks, banking, lender, lenders, NBFC, credit growth, deposit growth, deposit rates, NPA, bad loans, NIM]
+  IT:       [IT services, IT stocks, IT sector, Nasscom, tech spending, H-1B, outsourcing, deal wins]
+  Consumer: [FMCG, consumer demand, rural demand, quick commerce, e-commerce, beauty retail, cigarette, consumption]
+  Energy:   [refining, refiners, OMC, OMCs, gas prices, OPEC, petrol, diesel, windfall tax]
+  Metals:   [steel prices, iron ore, aluminium, copper, metal stocks, base metals, China demand]
+
+# Optional AI summaries of high-importance filings (needs ANTHROPIC_API_KEY).
+# Only the public filing text is sent, never your positions.
+ai_summaries: true
+ai_model: claude-haiku-4-5-20251001
+
+# Alert channels: credentials come from environment variables (see README).
+alerts:
+  telegram: false       # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+  slack: false          # SLACK_WEBHOOK_URL
+  teams: false          # TEAMS_WEBHOOK_URL (Teams "Workflows" incoming webhook)
+  email: true           # SMTP_HOST, SMTP_USER, SMTP_PASS, ALERT_EMAIL_TO
+
+dashboard:
+  output_dir: out
+  serve_port: 8080      # open http://<this-machine>:8080 on the office network
+  keep_days: 14
