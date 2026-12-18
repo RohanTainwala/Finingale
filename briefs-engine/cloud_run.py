@@ -24,7 +24,7 @@ from desk.sources import Fetcher, IST, collect
 from desk.store import Store
 
 STATE_FILES = [("state/desk.sqlite", "desk.sqlite"), ("state/EQUITY_L.csv", "EQUITY_L.csv"),
-               ("state/amfi-mcap.csv", "amfi-mcap.csv")]
+               ("state/amfi-mcap.csv", "amfi-mcap.csv"), ("state/bse-scrips.json", "bse-scrips.json")]
 
 
 def main() -> int:
@@ -55,7 +55,26 @@ def main() -> int:
     status = get_json(st, "status.json", {}) or {}
 
     if a.cmd == "check":
-        items, health = collect(cfg, fetcher, [], [])
+        items, health = collect(cfg, fetcher, [], [], run.bse_maps(cfg, args, fetcher))
+        if (cfg.get("bse") or {}).get("enabled"):
+            codes, slugs = run.bse_maps(cfg, args, fetcher)
+            health["BSE company list"] = f"ok ({len(codes)} matched by ISIN)" if codes else "failed: not readable"
+        from desk import desklists, nseapi, volumes
+        health.update({f"NSE {k}": v for k, v in desklists.fetch(fetcher, cfg)["health"].items()})
+        health.update({f"NSE {k}": v for k, v in nseapi.fetch(fetcher, cfg, now)["health"].items()})
+        try:
+            d, raw = now.date() - dt.timedelta(days=1), None
+            for _ in range(7):
+                if d.weekday() < 5:
+                    try:
+                        raw = fetcher.get(volumes.URL.format(d=d), f"bhavcopy {d:%Y%m%d}", timeout=15)
+                        break
+                    except Exception:
+                        pass
+                d -= dt.timedelta(days=1)
+            health["NSE bhavcopy"] = f"ok ({len(volumes.parse(raw))} stocks, {d:%d %b})" if raw else "failed: no file in 7 days"
+        except Exception as e:
+            health["NSE bhavcopy"] = f"failed: {type(e).__name__}"
         for k, v in health.items():
             print(f"{'OK ' if str(v).startswith('ok') else 'FAIL'} {k}: {v}")
         return 0 if all(str(v).startswith("ok") for v in health.values()) else 1

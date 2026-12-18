@@ -276,7 +276,7 @@ def cycle(cfg, args, store, fetcher, state):
     h = hashlib.sha1(b"".join(file_hash(f).encode() for _, f in _account_files(pos_path))).hexdigest()
     if h != store.get_state("positions_hash"):
         def symbols_for(r):
-            if r["source"] == "nse" and r["symbol"]:
+            if r["source"] in ("nse", "bse") and r["symbol"]:
                 return [r["symbol"]] if r["symbol"] in pmap else []
             from desk.sources import Item
             fake = Item(r["id"], r["source"], "", "", r["symbol"] or "", "", r["subject"], r["text"], "", now)
@@ -400,7 +400,7 @@ def run_collect(cfg, args, store, fetcher):
         except BaseException as e:  # no positions yet, or master list unavailable: still collect
             print(f"  (collecting without positions: {e})")
     tags_for, pmap = _taggers(cfg, positions)
-    items, health = collect(cfg, fetcher, [p.company for p in pmap.values()], list(pmap))
+    items, health = collect(cfg, fetcher, [p.company for p in pmap.values()], list(pmap), bse_maps(cfg, args, fetcher))
     new = 0
     for it in items:
         lvl, label = classify(it)
@@ -415,6 +415,36 @@ def run_collect(cfg, args, store, fetcher):
         if not str(v).startswith("ok"):
             print(f"  ✗ {k}: {v}")
     return 0
+
+
+def _unique_events(evs):
+    """One calendar entry per stock, date and kind of event, whichever exchange or feed it came from."""
+    seen, out = set(), []
+    for r in evs:
+        t = f"{r['label']} {r['subject']} {r['text']}".lower()
+        kind = "results" if "result" in t else r["category"]
+        key = (r["symbols"], r["event_date"], kind)
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def bse_maps(cfg, args, fetcher) -> tuple[dict, dict]:
+    """(BSE scrip code -> NSE symbol by ISIN, BSE ticker -> NSE symbol from the AMFI list).
+    Empty when BSE is switched off or its company list can't be read."""
+    if not (cfg.get("bse") or {}).get("enabled"):
+        return {}, {}
+    try:
+        from desk.market import amfi_list
+        from desk.sources import bse_code_map
+        data = os.path.join(HERE, "data")
+        amfi = amfi_list(getattr(args, "fixture", None), os.path.join(data, "amfi-mcap.csv"))
+        slugs = {str(v["bse"]).strip().upper(): sym for sym, v in amfi.items() if str(v.get("bse") or "").strip()}
+        codes = bse_code_map(fetcher, get_master(cfg, fetcher, data), os.path.join(data, "bse-scrips.json"))
+        return codes, slugs
+    except BaseException:
+        return {}, {}
 
 
 def _slug(name):
@@ -441,7 +471,7 @@ def run_reports(cfg, args, store, fetcher):
             store.add(it, lvl, label, [], event_date(it), now)
 
     def symbols_for(r):
-        if r["source"] == "nse" and r["symbol"]:
+        if r["source"] in ("nse", "bse") and r["symbol"]:
             return [r["symbol"]] if r["symbol"] in pmap else []
         from desk.sources import Item
         return tags_for(Item(r["id"], r["source"], "", "", r["symbol"] or "", "", r["subject"], r["text"], "", now))
@@ -459,9 +489,23 @@ def run_reports(cfg, args, store, fetcher):
     out_dir = os.path.join(HERE, rcfg.get("output_dir", "reports"), f"{now:%Y-%m-%d}")
     os.makedirs(out_dir, exist_ok=True)
     acct_cfg, _ = load_accounts(cfg)
-    rows = [dict(r) for r in store.recent(since)]
-    events = [dict(r) for r in store.upcoming(now.date(), days=14)]
-    cal_events = [dict(r) for r in store.upcoming(now.date(), days=30)]   # for the website's calendar page
+    from desk.classify import drop_cross_listed
+    from desk import nseapi, volumes
+    # NSE extras: surveillance lists, the forward corporate-actions calendar (stored as
+    # events), FII/DII flows. Each part is skipped on its own if NSE doesn't answer.
+    extras = nseapi.fetch(fetcher, cfg, now)
+    for it in extras["calendar"]:
+        lvl, label = classify(it)
+        store.add(it, lvl, label, [it.symbol] if it.symbol in pmap else [], event_date(it), now)
+    store.commit()
+    vol_status = volumes.update(store, fetcher, now) if (cfg.get("volume_flags") or {}).get("enabled", True) else "off"
+    vol = volumes.stats(store, sorted(pmap), float((cfg.get("volume_flags") or {}).get("ratio", 2.5)))
+    store.commit()
+    print("  NSE extras: " + ", ".join(f"{k} {v}" for k, v in extras["health"].items())
+          + f", volumes {vol_status}, {sum(bool(v['flags']) for v in vol.values())} flagged")
+    rows = drop_cross_listed([dict(r) for r in store.recent(since) if r["feed"] != nseapi.CAL_FEED])
+    events = _unique_events(drop_cross_listed([dict(r) for r in store.upcoming(now.date(), days=14)]))
+    cal_events = _unique_events(drop_cross_listed([dict(r) for r in store.upcoming(now.date(), days=30)]))
     # Price context and company size, using the Finingale daily scanner's code and AMFI list
     from desk.market import price_context, amfi_list
     from desk.pdf_report import build_pdf_html, render_pdfs
@@ -489,9 +533,11 @@ def run_reports(cfg, args, store, fetcher):
         base = os.path.join(out_dir, slug)
         stock_rows = [r for r in arows if set(json.loads(r["symbols"])) & set(apos)]
         n_high = sum(r["level"] == "high" for r in stock_rows)
-        tk = rules.takeaways(apos, stock_rows, aev, prices, lists, now)
+        tk = rules.takeaways(apos, stock_rows, aev, prices, lists, now, vol=vol,
+                             surveillance=extras["surveillance"])
         doc = build_pdf_html(name, apos, arows, aev, now, since, sample=bool(args.fixture),
-                             prices=prices, amfi=amfi, takeaways=tk, lists=lists)
+                             prices=prices, amfi=amfi, takeaways=tk, lists=lists, vol=vol,
+                             surveillance=extras["surveillance"], flows=extras["flows"])
         # The on-screen "View" is the same document as the PDF
         open(base + ".html", "w", encoding="utf-8").write(doc)
         if tk:
@@ -515,7 +561,8 @@ def run_reports(cfg, args, store, fetcher):
                             "new": r["published"] >= since.astimezone(dt.timezone.utc).isoformat()})
     ban_held = sorted(set(pmap) & set(lists.get("ban") or ()))
     open(os.path.join(out_dir, "calendar.json"), "w", encoding="utf-8").write(json.dumps(
-        {"generated_at": now.isoformat(), "events": cal, "fo_ban": ban_held, "fo_ban_date": lists.get("ban_date", "")}))
+        {"generated_at": now.isoformat(), "events": cal, "fo_ban": ban_held, "fo_ban_date": lists.get("ban_date", ""),
+         "surveillance": {s: lab for s, lab in extras["surveillance"].items() if s in pmap}}))
 
     pdf_problems = [] if rcfg.get("pdf") is False else render_pdfs(jobs)
     show_issues(pdf_problems, "PDF problem(s)")

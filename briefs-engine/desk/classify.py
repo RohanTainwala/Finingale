@@ -6,7 +6,7 @@ import json
 import re
 
 from .positions import Position, clean_name
-from .sources import Item, IST
+from .sources import EXCHANGES, Item, IST
 
 # ---------------------------------------------------------------- matching
 class Matcher:
@@ -28,7 +28,7 @@ class Matcher:
                 self.patterns.append((re.compile(rf"(?<![\w&]){re.escape(n)}(?![\w&])", flags), p.symbol))
 
     def match(self, item: Item) -> list[str]:
-        if item.symbol and item.source == "nse":
+        if item.symbol and item.source in EXCHANGES:
             return [item.symbol] if item.symbol in self.by_symbol else []
         hay = f"{item.subject} {item.text}"
         # News APIs tag articles with tickers; keep the tags that are in the book.
@@ -65,7 +65,8 @@ HIGH_RULES = [
     (r"resign\w*.*\b(ceo|cfo|md|managing director|auditor|chairman|company secretary)\b|"
      r"\b(ceo|cfo|auditor)\b.*resign", "Key resignation"),
     (r"\bfraud\b|\bdefault\b|insolvency|\bnclt\b|\bibc\b|winding up", "Default / insolvency"),
-    (r"penalty|show cause|sebi order|\braid\b|search and seizure|enforcement directorate|litigation", "Regulatory / legal"),
+    (r"penalty|show cause|sebi order|\braid\b|search and seizure|enforcement directorate|litigation|"
+     r"adjudication order|settlement order|interim order|confirmatory order|\bdebar|restrain", "Regulatory / legal"),
     (r"pledge|encumbrance", "Pledge"),
     (r"block deal|bulk deal", "Block / bulk deal"),
     (r"ban period|f&o ban|securities in ban", "F&O ban"),
@@ -97,7 +98,7 @@ LEVEL_RANK = {"low": 0, "medium": 1, "high": 2}
 
 def classify(item: Item) -> tuple[str, str]:
     hay = f"{item.subject} {item.text}".lower()
-    if item.source == "nse":
+    if item.source in EXCHANGES:
         for pat, label in LOW_RULES:
             if re.search(pat, hay):
                 return "low", label
@@ -163,8 +164,8 @@ class Topics:
         self.sectors = {b: _kw_patterns(k) for b, k in (cfg.get("sectors") or {}).items() if b in books}
 
     def tag(self, item: Item) -> list[str]:
-        if item.source == "nse":
-            return []
+        if item.source in EXCHANGES or item.category == "regulator":
+            return []  # SEBI orders are matched to holdings only, never tagged as market news
         hay = f"{item.subject} {item.text}"
         tags = [f"@SECTOR:{b}" for b, pats in self.sectors.items() if any(p.search(hay) for p in pats)]
         if any(p.search(hay) for p in self.market):
@@ -197,3 +198,34 @@ def cluster(rows: list) -> list[tuple[object, list]]:
         else:
             out.append((r, [], toks, tags, t))
     return [(c[0], c[1]) for c in out]
+
+
+def drop_cross_listed(rows: list) -> list:
+    """Most companies file the same document on NSE and BSE. Keep the NSE copy
+    and drop a BSE filing for the same stock with a similar subject within 12 hours,
+    or the same type of filing for the same stock on the same day."""
+    nse = [r for r in rows if r["source"] == "nse" and r["symbol"]]
+    out = []
+    for r in rows:
+        if r["source"] == "bse":
+            t = dt.datetime.fromisoformat(r["published"])
+            toks = _tokens(r["subject"])
+            dup = False
+            for n in nse:
+                if n["symbol"] != r["symbol"]:
+                    continue
+                tn = dt.datetime.fromisoformat(n["published"])
+                if abs((t - tn).total_seconds()) > 43200:
+                    continue
+                nt = _tokens(n["subject"])
+                if (toks and nt and len(toks & nt) / len(toks | nt) >= 0.4) or (
+                        n["category"] == r["category"] != "announcement" and tn.date() == t.date()):
+                    dup = True
+                    break
+                if r["event_date"] and r["event_date"] == n["event_date"]:
+                    dup = True
+                    break
+            if dup:
+                continue
+        out.append(r)
+    return out

@@ -63,7 +63,7 @@ def resolve(rows: list[dict], enabled: bool = True, timeout: float = 6, cap: int
     stats["checked"] = len(urls)
     for r in rows:
         u = r.get("url") or ""
-        nse = r["source"] == "nse"
+        nse = r["source"] in ("nse", "bse")  # exchange filing: fall back to the NSE company page
         if nse and r.get("symbol") and (not u or (not _trusted(u) and result.get(u, "unsure") != "ok")):
             # Exchange filing: only a link that opened is kept; otherwise the company's NSE page.
             r["url"], r["link_note"] = nse_page(r["symbol"]), "NSE company page"

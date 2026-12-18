@@ -248,7 +248,7 @@ def field(row, k, default=None):
 
 def summary(row) -> str:
     """A one-line factual summary for an exchange filing, or '' when no rule fits."""
-    if field(row, "source") != "nse":
+    if field(row, "source") not in ("nse", "bse"):
         return ""
     text = f"{field(row, 'subject', '')} {field(row, 'text', '')}"
     label = field(row, "label", "")
@@ -305,13 +305,13 @@ def inr(n: float | int) -> str:
 def _list(xs: list[str], n: int = 4) -> str:
     xs = list(xs)
     more = len(xs) - n
-    xs = xs[:n]
-    s = ", ".join(xs[:-1]) + (" and " if len(xs) > 1 else "") + (xs[-1] if xs else "")
-    return s + (f" and {more} more" if more > 0 else "")
+    if more > 0:
+        return ", ".join(xs[:n]) + f" and {more} more"
+    return ", ".join(xs[:-1]) + (" and " if len(xs) > 1 else "") + (xs[-1] if xs else "")
 
 
 def takeaways(apos: dict, stock_rows: list[dict], events: list[dict], prices: dict, lists: dict,
-              now: dt.datetime) -> list[str]:
+              now: dt.datetime, vol: dict | None = None, surveillance: dict | None = None) -> list[str]:
     """Up to six one-line points for the top of an account's report, in order of
     importance. Every line is counted or copied from the data below it."""
     out = []
@@ -344,11 +344,19 @@ def takeaways(apos: dict, stock_rows: list[dict], events: list[dict], prices: di
     if ban:
         out.append(f"In the F&O ban period{(' for ' + lists['ban_date']) if lists.get('ban_date') else ''}: "
                    f"{_list(ban)}. No new F&O positions can be opened in these stocks until the ban ends.")
+    surv = sorted(s for s in apos if s in (surveillance or {}))
+    if surv:
+        out.append("On NSE surveillance lists: " + _list([f"{s} ({surveillance[s]})" for s in surv], 3)
+                   + ". Extra margin and trading limits can apply.")
     deals = [d for d in lists.get("deals") or [] if d["symbol"] in apos]
     if deals:
         parts = [f"{d['symbol']} {d['kind'].lower()} {d['side'].lower()} of {inr(d['qty'])} shares"
                  + (f" (Rs {d['value_cr']:,.0f} crore)" if d.get("value_cr") else "") for d in deals]
         out.append(f"Bulk and block deals in holdings: {_list(parts, 3)}.")
+    spikes = sorted(((v["ratio"] or 0, s) for s, v in (vol or {}).items() if s in apos and v["flags"]), reverse=True)
+    if spikes:
+        out.append("Unusual trading in the last session: "
+                   + _list([f"{s} ({'; '.join(vol[s]['flags']).lower()})" for _, s in spikes], 3) + ".")
     moves = sorted([(abs(c["d1_pct"]), s, c["d1_pct"]) for s, c in prices.items()
                     if s in apos and c.get("d1_pct") is not None and abs(c["d1_pct"]) >= 1.5], reverse=True)
     if moves:

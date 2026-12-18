@@ -247,6 +247,123 @@ def test_links_never_broken():
     assert st == {"checked": 5, "direct": 2, "nse_page": 3, "dropped": 1}
 
 
+def test_bse_filings_map_by_isin_and_drop_duplicates():
+    import json
+    from desk.sources import Fetcher, bse_code_map, parse_bse
+    from desk.classify import drop_cross_listed
+    sd = os.path.join(ROOT, "sample_data")
+    f = Fetcher(sd)
+    codes = bse_code_map(f, MASTER)
+    assert codes == {"500875": "ITC", "500180": "HDFCBANK", "543384": "NYKAA"}     # BSE-only company left out
+    items = parse_bse(open(os.path.join(sd, "bse_announcements_1.json"), "rb").read(), codes)
+    assert {i.symbol for i in items} == {"ITC", "NYKAA"} and all(i.source == "bse" for i in items)
+    itc = next(i for i in items if i.symbol == "ITC")
+    assert itc.category == "board_meeting" and itc.subject == "Board Meeting Intimation for Results"
+    assert itc.url.endswith("AttachLive/sample-itc.pdf")
+    # backup mapping through the ticker in the stock-page link
+    raw = json.dumps({"Table": [{"SCRIP_CD": "532540", "NEWSSUB": "TCS - 532540 - Update", "HEADLINE": "h",
+                                 "NSURL": "https://www.bseindia.com/stock-share-price/tcs-ltd/tcs/532540/"}]}).encode()
+    assert parse_bse(raw, {}, {"TCS": "TCS"})[0].symbol == "TCS"
+    try:
+        parse_bse(b"<html>blocked</html>", codes)
+        assert False, "HTML must be rejected"
+    except ValueError:
+        pass
+    row = lambda src, sym, subj, t, cat="board_meeting", ev=None: {
+        "source": src, "symbol": sym, "subject": subj, "published": t, "category": cat, "event_date": ev}
+    rows = [row("nse", "ITC", "Board meeting to consider results", "2026-11-03T02:45:00+00:00", ev="2026-11-06"),
+            row("bse", "ITC", "Board Meeting Intimation for Results", "2026-11-03T02:50:00+00:00", ev="2026-11-06"),
+            row("bse", "NYKAA", "Credit Rating", "2026-11-03T11:10:00+00:00", "announcement")]
+    kept = drop_cross_listed(rows)
+    assert [(r["source"], r["symbol"]) for r in kept] == [("nse", "ITC"), ("bse", "NYKAA")]
+
+
+def test_volume_flags_need_history_and_never_guess():
+    import sqlite3
+    from desk.store import Store
+    from desk import volumes
+    st = Store(":memory:")
+    days = []
+    d = dt.date(2026, 11, 3)
+    while len(days) < 25:
+        if d.weekday() < 5:
+            days.append(d)
+        d -= dt.timedelta(days=1)
+    head = " SYMBOL, SERIES, DATE1, TTL_TRD_QNTY, DELIV_QTY, DELIV_PER\n"
+
+    class F:
+        calls = 0
+        def get(self, url, name, headers=None, timeout=25):
+            F.calls += 1
+            if "30102026" in url:
+                raise Exception("404 Client Error: Not Found")     # a holiday
+            big = "3000000" if "03112026" in url else "1000000"
+            dp = "75.00" if "03112026" in url else "40.00"
+            return (head + f" ITC, EQ, x, {big}, 1, {dp}\n INFY, EQ, x, 500000, 1, 50.00\n"
+                    f" ITC, BL, x, 99999999, 1, 10\n").encode()
+    status = volumes.update(st, F(), dt.datetime(2026, 11, 4, 6, 30, tzinfo=IST))
+    assert status.startswith("ok") and "missing" not in status
+    stats = volumes.stats(st, ["ITC", "INFY", "NYKAA"])
+    assert stats["ITC"]["ratio"] == 3.0 and len(stats["ITC"]["flags"]) == 2        # block deal series ignored
+    assert stats["INFY"]["flags"] == [] and "NYKAA" not in stats
+    calls = F.calls
+    volumes.update(st, F(), dt.datetime(2026, 11, 4, 6, 30, tzinfo=IST))
+    assert F.calls == calls                     # nothing re-downloaded, holiday remembered
+    fresh = Store(":memory:")
+    try:
+        volumes.parse(b"A,B\n1,2\n")
+        assert False
+    except ValueError:
+        pass
+    assert volumes.stats(fresh, ["ITC"]) == {}  # no history, no flags
+
+
+def test_nse_api_extras_are_checked_before_use():
+    import json
+    from desk import nseapi
+    from desk.sources import Fetcher
+    now = dt.datetime(2026, 11, 4, 6, 30, tzinfo=IST)
+    res = nseapi.fetch(Fetcher(os.path.join(ROOT, "sample_data")), {}, now)
+    assert res["surveillance"]["NYKAA"].startswith("ASM long-term") and "RPOWER" in res["surveillance"]
+    assert res["flows"] == {"fii": -2450.5, "dii": 3000.1, "date": "03-Nov-2026"}
+    cal = res["calendar"]
+    assert [i.symbol for i in cal] == ["INFY"]              # an action with no dates is skipped
+    from desk.classify import event_date
+    assert event_date(cal[0]) == dt.date(2026, 11, 7)
+    for bad in ({"data": [{"symbol": "x" * 30}]}, {"data": []}):
+        try:
+            nseapi.parse_surveillance(bad, "asm")
+            assert False
+        except ValueError:
+            pass
+    try:
+        nseapi.parse_fii_dii([{"category": "FII", "netValue": "n/a"}])
+        assert False
+    except ValueError:
+        pass
+
+    class Html:
+        fixture_dir = None
+        def get(self, *a, **k):
+            return b"<html>Access Denied</html>"
+    res = nseapi.fetch(Html(), {}, now)
+    assert res["surveillance"] == {} and res["calendar"] == [] and res["flows"] is None
+    assert all(v.startswith("failed") for v in res["health"].values())
+
+
+def test_regulator_news_matches_holdings_only():
+    from desk.sources import Item
+    from desk.classify import Matcher, Topics, classify
+    from desk.positions import unique_by_symbol
+    book = unique_by_symbol(POS)
+    pub = dt.datetime(2026, 11, 3, 7, 30, tzinfo=IST)
+    it = Item("1", "press", "SEBI updates", "regulator", "", "", "Settlement Order in the matter of FSN E-Commerce Ventures Limited", "", "", pub)
+    assert Matcher(book).match(it) == ["NYKAA"]
+    assert classify(it) == ("high", "Regulatory / legal")
+    circ = Item("2", "press", "SEBI updates", "regulator", "", "", "Circular on SEBI disclosure norms", "", "", pub)
+    assert Topics({"market_news": {"keywords": ["SEBI"]}}, set()).tag(circ) == []     # not market news
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):
