@@ -39,7 +39,15 @@ def main() -> int:
     ap.add_argument("--fixture", help="read feeds and prices from this folder (offline test)")
     ap.add_argument("--now", help="pretend it is this IST time (YYYY-MM-DD HH:MM)")
     ap.add_argument("--config", default=os.path.join(run.HERE, "config.yaml"))
+    ap.add_argument("--since-hours", type=float, help="reports: cover the last N hours (1 to 168)")
     a = ap.parse_args()
+    if a.since_hours is None and (os.environ.get("SINCE_HOURS") or "").strip():
+        try:   # from the GitHub "Run workflow" form; anything that isn't a number is ignored
+            a.since_hours = float(os.environ["SINCE_HOURS"])
+        except ValueError:
+            a.since_hours = None
+    if a.since_hours is not None and not 1 <= a.since_hours <= 168:
+        a.since_hours = None
 
     cfg = run.load_cfg(a.config)
     data_dir = os.path.join(run.HERE, "data")
@@ -50,7 +58,7 @@ def main() -> int:
         raw = st.get(key)
         if raw:
             open(os.path.join(data_dir, name), "wb").write(raw)
-    args = types.SimpleNamespace(now=a.now, fixture=a.fixture, no_alerts=True, since_hours=None)
+    args = types.SimpleNamespace(now=a.now, fixture=a.fixture, no_alerts=True, since_hours=a.since_hours)
     now = run._now(args)
     fetcher = Fetcher(a.fixture)
 

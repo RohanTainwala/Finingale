@@ -11,6 +11,10 @@ on:
         description: "Make today's reports again"
         type: boolean
         default: false
+      since_hours:
+        description: "Cover the last N hours (1 to 168). Leave empty for everything since the last report."
+        type: string
+        default: ""
 
 concurrency:
   group: finingale-briefs
@@ -48,4 +52,5 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           MARKETAUX_API_KEY: ${{ secrets.MARKETAUX_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SINCE_HOURS: ${{ inputs.since_hours }}   # read and checked by cloud_run.py, never put in the command
         run: python cloud_run.py reports ${{ inputs.force && '--force' || '' }}
