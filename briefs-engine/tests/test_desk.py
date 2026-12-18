@@ -154,8 +154,97 @@ def test_pdf_page_follows_house_style():
     text = re.sub(r"<[^>]+>", " ", page)
     assert "\u2014" not in page                                  # no em dashes, even from headlines
     assert not re.search(r"\b(exactly|genuinely|really|very|actually|just|clearly)\b", text, re.I)
-    assert "Holdings snapshot" in page and "20-day breakout" in page and "Large cap" in page
+    assert "Key takeaways" in page and "Day move" in page and "Next two weeks" in page
+    assert "20-day breakout" in page and "Large cap" in page and "<svg" in page
     assert "not investment advice" in page
+
+
+def _nse(label, text, cat="announcement", ev=None, subject="x"):
+    return {"source": "nse", "label": label, "category": cat, "subject": subject, "text": text, "event_date": ev}
+
+
+def test_rule_summaries_use_only_source_facts():
+    import re
+    from desk.rules import summary
+    cases = [
+        (_nse("Board meeting: results", "Board Meeting to be held on 06-Jan-2027 to consider the Unaudited Financial "
+              "Results for the quarter ended December 31, 2026 and Interim Dividend.", "board_meeting", "2027-01-06"),
+         "Board meets on Wed 06 Jan to consider results for the quarter ended 31 Dec 2026 and an interim dividend."),
+        (_nse("Dividend", "Dividend - Rs 5.50 Per Share. Record date 10-Nov-2026.", "corporate_action"),
+         "Dividend of Rs 5.50 per share; record date Tue 10 Nov."),
+        (_nse("Insider trade", "Regulation 7(2): promoter group entity sold 5,00,000 shares.", "insider"),
+         "Promoter group sold 5,00,000 shares."),
+        (_nse("Stake change (SAST 29)", "holding changed from 4.98% to 5.12%", "stake_change"),
+         "Shareholding moved from 4.98% to 5.12%."),
+        (_nse("Rating", "ICRA has upgraded the long-term rating to ICRA AA+ (Stable) from ICRA AA"),
+         "ICRA upgraded the rating to AA+, outlook stable."),
+        (_nse("Buyback", "buyback aggregating up to Rs 9,300 crore at a price of Rs 1,850 per share"),
+         "Buyback of Rs 9,300 crore at Rs 1,850 per share."),
+        (_nse("Press release", "Press Release"), ""),           # nothing to add: no summary
+        (_nse("Pledge", "Reason for encumbrance disclosure.", "pledge"), ""),
+    ]
+    for row, want in cases:
+        got = summary(row)
+        assert got == want, (got, want)
+        nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", got)}
+        src = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", row["text"])}
+        days = {"06", "10", "31", "2026", "2027"}      # dates are reformatted, figures are not
+        assert nums - days <= src, (got, nums - src)
+    assert summary({**cases[1][0], "source": "press"}) == ""      # news is never summarised by rules
+    assert "\u2014" not in "".join(w for _, w in cases)
+
+
+def test_desk_lists_and_takeaways():
+    import json
+    from desk.desklists import parse_ban, parse_deals
+    from desk.rules import takeaways, inr
+    ban, day = parse_ban(b"Securities in Ban For Trade Date 16-DEC-2026:\n1,TATASTEEL\n2,IDEA\n")
+    assert ban == {"TATASTEEL", "IDEA"} and day == "16 Dec 2026"
+    assert parse_ban(b"Securities in Ban For Trade Date 16-DEC-2026:\nNone\n")[0] == set()
+    deals = parse_deals(b"Date,Symbol,Security Name,Client Name,Buy/Sell,Quantity Traded,Trade Price / Wght. Avg. Price,Remarks\n"
+                        b"15-DEC-2026,NYKAA,FSN,Example Fund,BUY,4500000,182.40,-\n", "Bulk")
+    assert deals[0]["side"] == "Buy" and deals[0]["qty"] == 4500000 and deals[0]["value_cr"] == 82.08
+    assert inr(4500000) == "45,00,000" and inr(999) == "999"
+    from desk.positions import by_account
+    accts = by_account(POS)
+    apos = accts["Beta PMS"]
+    now = dt.datetime(2026, 12, 16, 6, 30, tzinfo=IST)
+    rows = [{"symbols": json.dumps(["ITC"]), "level": "high", "label": "Results", "published": "2026-12-15T10:00:00+00:00"}]
+    ev = [{"symbols": json.dumps(["ITC"]), "label": "Board meeting: results", "category": "board_meeting", "source": "nse",
+           "subject": "Board meeting", "text": "to consider financial results", "event_date": "2026-12-18"}]
+    t = takeaways(apos, rows, ev, {"NYKAA": {"d1_pct": -4.2, "pos20": 0.01}}, {"ban": {"ITC"}, "ban_date": "16 Dec 2026",
+                  "deals": [{**deals[0]}]}, now)
+    joined = " ".join(t)
+    assert "ITC (results)" in joined and "ITC Fri 18 Dec" in joined and "F&O ban" in joined
+    assert "NYKAA bulk buy of 45,00,000 shares" in joined and "NYKAA -4.2%" in joined and "20-day low: NYKAA" in joined
+    other = set(accts["Alpha Fund"]) - set(apos)
+    assert not any(s in joined for s in other)            # never mentions another account's stocks
+
+
+def test_links_never_broken():
+    from desk import links
+    rows = [
+        {"source": "nse", "symbol": "ITC", "url": "https://nsearchives.nseindia.com/corporate/a.pdf"},
+        {"source": "nse", "symbol": "INFY", "url": "https://nsearchives.nseindia.com/corporate/b.pdf"},
+        {"source": "nse", "symbol": "", "url": "https://nsearchives.nseindia.com/content/circulars/c.pdf"},
+        {"source": "press", "symbol": "", "url": "https://news.example/gone"},
+        {"source": "press", "symbol": "", "url": "https://news.example/blocks-bots"},
+        {"source": "nse", "symbol": "HDFCBANK", "url": ""},
+    ]
+    answers = {"a.pdf": "ok", "b.pdf": "gone", "c.pdf": "unsure", "gone": "gone", "blocks-bots": "unsure"}
+    orig = links._probe
+    links._probe = lambda u, t: next(v for k, v in answers.items() if u.endswith(k))
+    try:
+        st = links.resolve(rows)
+    finally:
+        links._probe = orig
+    assert rows[0]["url"].endswith("a.pdf") and "link_note" not in rows[0]          # opened: kept
+    assert rows[1]["url"] == links.nse_page("INFY") and rows[1]["link_note"]        # broken: company page
+    assert rows[2]["url"] == links.CIRCULARS                                        # unverified circular: circulars page
+    assert rows[3]["url"] == ""                                                     # story removed: no link
+    assert rows[4]["url"].endswith("blocks-bots")                                   # site blocks robots: kept
+    assert rows[5]["url"] == links.nse_page("HDFCBANK")
+    assert st == {"checked": 5, "direct": 2, "nse_page": 3, "dropped": 1}
 
 
 if __name__ == "__main__":

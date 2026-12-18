@@ -21,10 +21,29 @@ The workflows set `FININGALE_QUIET=1`, so the public run logs show counts only:
 no account names, symbols or sheet contents, including in error messages.
 Details of any sheet problems are on finingale.com/briefs.
 
+**What each report contains.** Page 1: headline numbers, key takeaways, a
+day-move heatmap with 1-month changes, a two-week calendar (results, record
+dates, board meetings), activity by holding and company size. Then one card per
+holding (3-month chart, 20-day range, RSI, scanner setups, filings and news with
+summaries), deals, sector and market news, and upcoming events. Summaries and
+takeaways are written by fixed rules in `desk/rules.py` from the filing text and
+exchange data (no AI): a template is filled only when its pattern matches, so
+nothing is invented. The same document is the PDF and the on-screen "View".
+
+**Links.** Every link is opened when the reports are made (`desk/links.py`).
+NSE documents that don't open are replaced with the company's NSE page; news
+stories that are gone (404) lose their link and show the source name.
+
+**Calendar page.** Each run also writes `calendar.json` (next 30 days, all held
+stocks, no account names), shown at finingale.com/briefs/calendar.html with an
+embedded TradingView economic calendar. Third-party code runs only on that page,
+never on the page that shows positions.
+
 **Sources.** NSE corporate-filing RSS feeds and Indian business-news RSS feeds
 (`config.yaml`); prices are Yahoo Finance daily closes using the daily
 scanner's code (`desk/vendor/scan.py`); company sizes come from the scanner's
-AMFI list (`tools/scanner/amfi-mcap.csv`).
+AMFI list (`tools/scanner/amfi-mcap.csv`); NSE's daily F&O ban list and bulk
+and block deal files (`desk/desklists.py`).
 
 **Testing offline.**
 ```

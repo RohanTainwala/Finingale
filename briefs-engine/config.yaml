@@ -19,6 +19,7 @@ reports:
   output_dir: reports
   pdf: true                       # one A4 PDF per account, plus a zip of all of them
   prices: true                    # price context and scanner setups (Yahoo daily closes)
+  check_links: true               # open every link before printing it; replace or drop ones that fail
   keep_days: 30                   # reports kept for download on finingale.com/briefs
   email_to: []                    # optional: also email each report, e.g. [you@yourfirm.com]
                                   # (needs SMTP_HOST/SMTP_USER/SMTP_PASS). Leave empty for download only.
@@ -121,3 +122,8 @@ dashboard:
   output_dir: out
   serve_port: 8080      # open http://<this-machine>:8080 on the office network
   keep_days: 14
+
+# NSE's free daily desk lists, matched to holdings in memory: F&O ban period,
+# and the previous session's bulk and block deals. Set enabled: false to skip.
+desk_lists:
+  enabled: true
