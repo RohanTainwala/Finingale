@@ -459,14 +459,25 @@ def run_reports(cfg, args, store, fetcher):
     out_dir = os.path.join(HERE, rcfg.get("output_dir", "reports"), f"{now:%Y-%m-%d}")
     os.makedirs(out_dir, exist_ok=True)
     acct_cfg, _ = load_accounts(cfg)
-    rows = store.recent(since)
-    events = store.upcoming(now.date(), days=14)
+    rows = [dict(r) for r in store.recent(since)]
+    events = [dict(r) for r in store.upcoming(now.date(), days=14)]
+    cal_events = [dict(r) for r in store.upcoming(now.date(), days=30)]   # for the website's calendar page
     # Price context and company size, using the Finingale daily scanner's code and AMFI list
     from desk.market import price_context, amfi_list
     from desk.pdf_report import build_pdf_html, render_pdfs
+    from desk import links, desklists, rules
     prices = {} if rcfg.get("prices") is False else price_context(sorted(pmap), args.fixture)
     amfi = amfi_list(args.fixture, os.path.join(HERE, "data", "amfi-mcap.csv"))
     print(f"  prices for {len(prices)} of {len(pmap)} stocks")
+    # Rule-based summaries (an AI summary, if one was made, is kept instead)
+    for r in rows + events + cal_events:
+        r["summary"] = r.get("summary") or rules.summary(r)
+    # Every link is opened once; ones that don't open are replaced or removed
+    ls = links.resolve(rows + events + cal_events, enabled=not args.fixture and rcfg.get("check_links", True))
+    print(f"  links: {ls['checked']} checked; {ls['direct']} direct, {ls['nse_page']} replaced with NSE pages, "
+          f"{ls['dropped']} removed")
+    lists = desklists.fetch(fetcher, cfg)
+    print("  desk lists: " + ", ".join(f"{k} {v}" for k, v in lists["health"].items()))
 
     made, jobs, manifest_accounts = [], [], []
     for name, apos in sorted(by_account(positions).items()):
@@ -476,15 +487,35 @@ def run_reports(cfg, args, store, fetcher):
         page, text = build_report(name, apos, arows, aev, now, since, sample=bool(args.fixture))
         slug = _slug(name)
         base = os.path.join(out_dir, slug)
-        open(base + ".html", "w", encoding="utf-8").write(page)
-        open(base + ".txt", "w", encoding="utf-8").write(text)
         stock_rows = [r for r in arows if set(json.loads(r["symbols"])) & set(apos)]
         n_high = sum(r["level"] == "high" for r in stock_rows)
+        tk = rules.takeaways(apos, stock_rows, aev, prices, lists, now)
+        doc = build_pdf_html(name, apos, arows, aev, now, since, sample=bool(args.fixture),
+                             prices=prices, amfi=amfi, takeaways=tk, lists=lists)
+        # The on-screen "View" is the same document as the PDF
+        open(base + ".html", "w", encoding="utf-8").write(doc)
+        if tk:
+            text = text.replace("\n", "\n\nKey takeaways\n" + "\n".join(f"- {t}" for t in tk) + "\n", 1) if "\n" in text else text
+        open(base + ".txt", "w", encoding="utf-8").write(text)
         made.append((name, slug, len(apos), n_high, page, text))
-        jobs.append((build_pdf_html(name, apos, arows, aev, now, since, sample=bool(args.fixture),
-                                    prices=prices, amfi=amfi), base + ".pdf", f"{name} · {now:%d %b %Y}"))
+        jobs.append((doc, base + ".pdf", f"{name} · {now:%d %b %Y}"))
         manifest_accounts.append({"name": name, "slug": slug, "holdings": len(apos), "items": len(stock_rows),
                                   "high": n_high, "files": {"pdf": f"{slug}.pdf", "html": f"{slug}.html", "txt": f"{slug}.txt"}})
+
+    # Company calendar for the website (all held stocks, no account names): next 30 days
+    from desk.pdf_report import _event_kind
+    cal = []
+    for r in cal_events:
+        kind, what = _event_kind(r)
+        for sym in json.loads(r["symbols"]):
+            if sym in pmap:
+                cal.append({"date": r["event_date"], "symbol": sym, "company": pmap[sym].company,
+                            "kind": {"r": "results", "c": "corporate_action", "b": "board_meeting"}[kind],
+                            "what": what, "detail": r["summary"] or r["subject"][:200], "url": r.get("url") or "",
+                            "new": r["published"] >= since.astimezone(dt.timezone.utc).isoformat()})
+    ban_held = sorted(set(pmap) & set(lists.get("ban") or ()))
+    open(os.path.join(out_dir, "calendar.json"), "w", encoding="utf-8").write(json.dumps(
+        {"generated_at": now.isoformat(), "events": cal, "fo_ban": ban_held, "fo_ban_date": lists.get("ban_date", "")}))
 
     pdf_problems = [] if rcfg.get("pdf") is False else render_pdfs(jobs)
     show_issues(pdf_problems, "PDF problem(s)")

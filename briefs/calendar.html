@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<meta name="referrer" content="no-referrer"/>
+<title>Calendar | Finingale</title>
+<style>
+/* ==========================================================================
+   Finingale shared theme
+   Link this file from any page:
+     
+   Change the colours or the page background here and every page that
+   links this file updates at once.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap');
+
+:root {
+  /* Palette */
+  --paper:     #FAFDFB;   /* page background (white with a hint of green) */
+  --white:     #FFFFFF;
+  --mint:      #E3F4E8;   /* light green bands and panels */
+  --mint-2:    #D2ECDA;   /* extrusion edge on light surfaces */
+  --sage:      #A8DDB9;   /* light green highlight */
+  --leaf:      #3FA36B;   /* mid green */
+  --fern:      #1E7A4C;   /* primary actions and links */
+  --fern-deep: #145C38;   /* extrusion edge on green buttons */
+  --evergreen: #0F3D2E;   /* headings and main text */
+  --ink-2:     #4A6358;   /* secondary text */
+  --line:      #CFE5D6;   /* hairlines and borders */
+  --marigold:  #F3B61F;   /* small warm accent, used sparingly */
+
+  /* Page background: edit this one value to change it site-wide */
+  --page-bg:
+    radial-gradient(1200px 600px at 85% -10%, #E3F4E8 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, #EEF8F1 0%, transparent 55%),
+    var(--paper);
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+
+  /* Depth */
+  --lift: 0 1px 2px rgba(15,61,46,.06), 0 12px 28px -12px rgba(15,61,46,.18);
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --max: 1200px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--evergreen);
+  background: var(--page-bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
+
+/* ---------- Nav ---------- */
+.site-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(250,253,251,.82);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.site-nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
+.brand {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.6rem;
+  letter-spacing: -0.03em; text-decoration: none; color: var(--evergreen);
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; background: var(--fern);
+  box-shadow: 0 4px 0 var(--fern-deep); position: relative; top: -2px;
+  display: grid; place-items: center;
+}
+.brand-mark::after { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--marigold); }
+.nav-links { display: flex; align-items: center; gap: 6px; list-style: none; }
+.nav-links a {
+  text-decoration: none; font-size: .95rem; font-weight: 500; color: var(--ink-2);
+  padding: 8px 14px; border-radius: 999px; transition: background .2s, color .2s;
+}
+.nav-links a:hover { background: var(--mint); color: var(--evergreen); }
+.nav-links a[aria-current="page"] { color: var(--evergreen); background: var(--mint); }
+.nav-toggle {
+  display: none; background: var(--white); border: 1px solid var(--line); border-radius: 12px;
+  width: 44px; height: 44px; cursor: pointer; box-shadow: 0 3px 0 var(--mint-2);
+}
+.nav-toggle span { display: block; width: 18px; height: 2px; background: var(--evergreen); margin: 4px auto; border-radius: 2px; transition: transform .25s, opacity .25s; }
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+/* ---------- Buttons (extruded, press down on click) ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--font-body); font-weight: 600; font-size: 1rem;
+  text-decoration: none; border-radius: 14px; padding: 14px 24px;
+  border: 0; cursor: pointer; position: relative;
+  transition: transform .12s ease, box-shadow .12s ease, background .2s;
+}
+.btn-primary { background: var(--fern); color: var(--white); box-shadow: 0 5px 0 var(--fern-deep), 0 14px 24px -10px rgba(20,92,56,.55); }
+.btn-primary:hover { background: #22875A; }
+.btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--fern-deep), 0 6px 12px -8px rgba(20,92,56,.5); }
+.btn-soft { background: var(--white); color: var(--evergreen); box-shadow: inset 0 0 0 1px var(--line), 0 5px 0 var(--mint-2); }
+.btn-soft:hover { background: var(--mint); }
+.btn-soft:active { transform: translateY(4px); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--mint-2); }
+.btn-sm { padding: 10px 18px; font-size: .92rem; border-radius: 12px; }
+
+/* ---------- Extruded surface (the 3D card language) ---------- */
+.slab {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 0 var(--mint-2), var(--lift);
+}
+
+/* ---------- Footer ---------- */
+.site-footer { background: var(--evergreen); color: #CFE5D6; margin-top: 120px; }
+.site-footer .wrap { padding-top: 72px; padding-bottom: 40px; }
+.footer-top { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 40px; padding-bottom: 48px; border-bottom: 1px solid rgba(207,229,214,.18); }
+.footer-brand { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; color: var(--white); letter-spacing: -0.03em; }
+.footer-tag { margin-top: 10px; font-size: .95rem; color: #A9C9B6; max-width: 280px; }
+.footer-col h4 { font-family: var(--font-body); font-size: .95rem; font-weight: 600; color: var(--sage); margin-bottom: 14px; letter-spacing: 0; }
+.footer-col ul { list-style: none; display: grid; gap: 9px; }
+.footer-col a { text-decoration: none; font-size: .95rem; color: #CFE5D6; }
+.footer-col a:hover { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }
+.footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 28px; font-size: .88rem; color: #A9C9B6; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .wrap { padding: 0 20px; }
+  .nav-toggle { display: block; }
+  .nav-links {
+    position: absolute; top: 72px; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+    padding: 10px 16px 18px; display: none;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 12px 14px; font-size: 1.05rem; }
+  .nav-cta-desktop { display: none; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) { .footer-top { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+</style>
+<style>
+/* ---------- Daily Position Brief (private area) ---------- */
+[hidden] { display: none !important; }
+main.wrap { padding-top: 36px; padding-bottom: 64px; }
+.eyebrow { display:inline-flex; align-items:center; gap:8px; font: 600 12px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color: var(--fern); background: var(--mint); border-radius: 999px; padding: 5px 12px; }
+.eyebrow i { width:7px; height:7px; border-radius:50%; background: var(--fern); }
+.brief-hero h1 { font-family: var(--font-display); color: var(--evergreen); font-size: clamp(30px, 4.4vw, 46px); line-height:1.08; margin: 14px 0 10px; letter-spacing:-.02em; }
+.brief-hero p.lead { color: var(--ink-2); max-width: 680px; font-size: 17px; margin: 0 0 14px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 26px; }
+.chip { background: var(--white); border:1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; color: var(--ink-2); }
+.chip b { color: var(--evergreen); font-weight:600; }
+.chip.bad { border-color:#f1c27d; background:#FFF8E6; color:#7a5300; }
+.grid2 { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 22px; align-items:start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.grid2 > div { min-width: 0; }
+@media (max-width: 560px) { .panel { padding: 18px 14px 20px; } .tbl td, .tbl th { padding-left: 5px; padding-right: 5px; } .links a { padding: 4px 9px; } .tbl.acc th:nth-child(2), .tbl.acc td:nth-child(2), .tbl.acc th:nth-child(3), .tbl.acc td:nth-child(3) { display: none; } }
+.panel { background: var(--white); border:1px solid var(--line); border-radius: var(--radius-lg); padding: 22px 22px 24px; box-shadow: 0 6px 0 var(--mint-2), var(--lift); margin-bottom: 22px; min-width:0; }
+.panel h2 { font-family: var(--font-display); color: var(--evergreen); font-size: 22px; margin: 0 0 4px; letter-spacing:-.01em; }
+.panel .sub { color: var(--ink-2); font-size: 14.5px; margin: 0 0 16px; }
+.today-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom: 14px; }
+.today-date { font: 600 15px var(--font-body); color: var(--evergreen); }
+.tbl { width:100%; border-collapse: collapse; font-size: 14.5px; }
+.tbl th { text-align:left; font-weight:600; color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing:.05em; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 11px 8px; border-bottom: 1px solid #EAF4ED; vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td.n, .tbl th.n { text-align:right; font-variant-numeric: tabular-nums; }
+.tbl .acct { font-weight:600; color: var(--evergreen); }
+.hi { color:#B42318; font-weight:700; }
+.links { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+.links a { font-size: 13.5px; font-weight:600; color: var(--fern); text-decoration:none; border:1px solid var(--line); border-radius: 999px; padding: 4px 11px; white-space:nowrap; }
+.links a:hover { background: var(--mint); }
+.scroll { overflow-x:auto; }
+.empty { color: var(--ink-2); background: var(--paper); border:1px dashed var(--line); border-radius: var(--radius-md); padding: 16px; }
+.warnbox { background:#FFF8E6; border:1px solid #f1c27d; border-radius: var(--radius-md); padding: 10px 14px; font-size: 14px; color:#5c4200; margin-top: 14px; }
+.warnbox div + div { margin-top: 4px; }
+.drop { border: 2px dashed var(--sage); border-radius: var(--radius-md); background: var(--paper); padding: 24px 14px; text-align:center; cursor:pointer; color: var(--ink-2); transition: background .15s; }
+.drop:hover, .drop.over { background: var(--mint); }
+.drop b { color: var(--evergreen); display:block; font-size: 15.5px; margin-bottom: 3px; }
+.drop:focus-visible, .btn:focus-visible, .links a:focus-visible, summary:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.stats { display:flex; flex-wrap:wrap; gap:8px; margin: 12px 0 10px; }
+.stat { background: var(--mint); border-radius: var(--radius-sm); padding: 6px 11px; font-size: 13.5px; color: var(--ink-2); }
+.stat b { color: var(--evergreen); font-size: 15px; }
+.mini { font-size: 13px; }
+.mini th, .mini td { padding: 6px 8px; white-space: nowrap; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top: 14px; align-items:center; }
+.msg { margin-top: 12px; font-size: 14.5px; min-height: 1.4em; }
+.msg.ok { color: var(--fern); } .msg.bad { color: #B42318; }
+.meta { font-size: 13.5px; color: var(--ink-2); margin-top: 14px; padding-top: 12px; border-top: 1px solid #EAF4ED; }
+.meta a { color: var(--fern); font-weight:600; }
+details.day { border-top: 1px solid #EAF4ED; padding: 10px 0; }
+details.day:first-of-type { border-top: 0; }
+details.day summary { cursor:pointer; display:flex; justify-content:space-between; gap:10px; font-weight:600; color: var(--evergreen); list-style: none; }
+details.day summary::-webkit-details-marker { display:none; }
+details.day summary::before { content: "+"; color: var(--fern); margin-right: 8px; font-weight:700; }
+details.day[open] summary::before { content: "\2212"; }
+details.day summary span { margin-right:auto; }
+details.day summary small { color: var(--ink-2); font-weight:500; }
+details.day .tbl { margin-top: 8px; }
+.kv { display:grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.kv dt { color: var(--ink-2); } .kv dd { margin:0; color: var(--evergreen); font-weight:500; }
+.gate { text-align:center; padding: 40px 18px; }
+.gate h2 { margin-bottom: 8px; }
+.sr { position:absolute; left:-9999px; }
+.tabs { display:flex; gap:8px; margin: 4px 0 22px; }
+.tabs a { font: 600 14.5px var(--font-body); color: var(--evergreen); text-decoration:none; background: var(--white); border:1px solid var(--line);
+          border-radius: 999px; padding: 7px 16px; box-shadow: 0 3px 0 var(--mint-2); }
+.tabs a[aria-current="page"] { background: var(--evergreen); color: #fff; border-color: var(--evergreen); box-shadow: 0 3px 0 #082a1f; }
+.tabs a:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+</style>
+<style>
+.cal-week { margin-top: 14px; }
+.cal-week h3 { font: 700 15px var(--font-display); color: var(--ink-2); margin: 0 0 6px; text-transform: uppercase; letter-spacing: .05em; font-size: 12.5px; }
+.ev { display:grid; grid-template-columns: 92px 110px 1fr; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #EAF4ED; font-size: 14.5px; }
+.ev:last-child { border-bottom: 0; }
+.ev .d { color: var(--ink-2); font-weight: 600; font-size: 13.5px; }
+.ev .s { font-weight: 700; }
+.ev .s small { display:block; font-weight: 500; color: var(--ink-2); font-size: 12px; }
+.kind { display:inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; margin-right: 6px; }
+.kind.results { background: var(--evergreen); color: #fff; }
+.kind.corporate_action { background: #FDF1D6; color: #6b4a00; }
+.kind.board_meeting { background: var(--mint); color: var(--fern-deep); }
+.new { font-size: 11px; font-weight: 700; color: var(--fern); margin-left: 6px; }
+.ev a { color: var(--evergreen); }
+.filters { display:flex; gap:8px; flex-wrap: wrap; margin: 6px 0 4px; }
+.filters button { font: 600 13px var(--font-body); border:1px solid var(--line); background: var(--white); color: var(--evergreen); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--fern); border-color: var(--fern); color: #fff; }
+.calgrid { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+@media (max-width: 900px) { .calgrid { grid-template-columns: 1fr; } }
+.widget { border:1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: #fff; min-height: 560px; }
+@media (max-width: 640px) { .ev { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<header class="site-nav">
+  <div class="wrap">
+    <a href="/index.html" class="brand" aria-label="Finingale home"><span class="brand-mark" aria-hidden="true"></span>Finingale</a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="/articles.html">Articles</a></li>
+      <li><a href="/calculators.html">Calculators</a></li>
+      <li><a href="/dcf-model-builder.html">DCF model</a></li>
+      <li><a href="/daily-scanner.html">Daily scanner</a></li>
+      <li><a href="/index.html#digital-assets">Digital assets</a></li>
+      <li><a href="/finingale-letstalk.html">Let's talk</a></li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="brief-hero">
+    <span class="eyebrow"><i></i>Private</span>
+    <h1>Calendar</h1>
+    <p class="lead">Results, record dates and board meetings announced by the companies you hold, plus the week's main
+    economic releases. Company dates refresh with each morning's reports.</p>
+  </section>
+  <nav class="tabs" aria-label="Brief pages"><a href="/briefs/">Reports</a><a href="/briefs/calendar.html" aria-current="page">Calendar</a></nav>
+
+  <div class="grid2 calgrid">
+    <div>
+      <section class="panel" aria-labelledby="h-co">
+        <h2 id="h-co">Your holdings: next 30 days</h2>
+        <p class="sub" id="co-sub">Loading…</p>
+        <div class="filters" role="group" aria-label="Show">
+          <button type="button" data-k="all" aria-pressed="true">All</button>
+          <button type="button" data-k="results" aria-pressed="false">Results</button>
+          <button type="button" data-k="corporate_action" aria-pressed="false">Record and ex-dates</button>
+          <button type="button" data-k="board_meeting" aria-pressed="false">Board meetings</button>
+        </div>
+        <div id="co"></div>
+      </section>
+    </div>
+    <div>
+      <section class="panel" aria-labelledby="h-eco">
+        <h2 id="h-eco">Economic calendar</h2>
+        <p class="sub">India, US, euro area, UK, China and Japan; medium and high importance. Times follow your device.
+        Provided by TradingView.</p>
+        <div class="widget">
+          <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-events.js" async>
+            {"colorTheme": "light", "isTransparent": true, "width": "100%", "height": "600", "locale": "en",
+             "importanceFilter": "0,1", "countryFilter": "in,us,eu,gb,cn,jp"}
+            </script>
+          </div>
+        </div>
+        <p class="sub" style="margin:10px 0 0">If the calendar does not load, open it on
+        <a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener" style="color:var(--fern);font-weight:600">TradingView</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">Finingale</div>
+        <p class="footer-tag">Financial engineering meets data mastery. Built by Rohan Tainwala.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Pages</h4>
+        <ul>
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/articles.html">Articles</a></li>
+          <li><a href="/calculators.html">Calculators</a></li>
+          <li><a href="/dcf-model-builder.html">DCF model</a></li>
+          <li><a href="/daily-scanner.html">Daily scanner</a></li>
+          <li><a href="/index.html#digital-assets">Digital assets</a></li>
+          <li><a href="/finingale-letstalk.html">Let's talk</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Popular tools</h4>
+        <ul>
+          <li><a href="/dcf-model-builder.html">DCF model builder</a></li>
+          <li><a href="/calc-16-dcf.html">DCF valuation</a></li>
+          <li><a href="/calc-17-gpu-fleet-economics.html">GPU fleet economics</a></li>
+          <li><a href="/settlement_calc.html">Settlement cost analyser</a></li>
+          <li><a href="/rwa_monitor.html">Tokenised asset monitor</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Articles</h4>
+        <ul>
+          <li><a href="/article-01-the-investor-nobody-talks-about.html">The investor nobody talks about</a></li>
+          <li><a href="/article-02-kelly-criterion.html">The Kelly criterion</a></li>
+          <li><a href="/article-03-esg.html">Science and finance</a></li>
+          <li><a href="/article-04-risk-free-rate.html">Risk-free, is it though?</a></li>
+          <li><a href="/article-05-us-markets.html">The architecture of US markets</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Finingale, Rohan Tainwala</span>
+      <span>For educational purposes only. Not financial advice.</span>
+    </div>
+  </div>
+</footer>
+<script>
+/* Mobile menu */
+(function () {
+  const btn = document.querySelector('.nav-toggle');
+  const links = document.getElementById('nav-links');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+})();
+</script>
+<script>
+/* Mobile menu */
+(function () {
+  const btn = document.querySelector('.nav-toggle');
+  const links = document.getElementById('nav-links');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+  });
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const API = "/briefs/api/";
+  const day = (d) => new Date(d + "T12:00:00+05:30").toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
+  const monday = (d) => { const x = new Date(d + "T12:00:00+05:30"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const KIND = { results: "Results", corporate_action: "Record or ex-date", board_meeting: "Board meeting" };
+  let data = null, filter = "all";
+
+  function render() {
+    const ev = data.events.filter((e) => filter === "all" || e.kind === filter).sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol));
+    if (!ev.length) { $("co").innerHTML = '<div class="empty">No dates announced for your holdings in the next 30 days.</div>'; return; }
+    const weeks = new Map();
+    for (const e of ev) {
+      const k = monday(e.date).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+      if (!weeks.has(k)) weeks.set(k, []);
+      weeks.get(k).push(e);
+    }
+    $("co").innerHTML = [...weeks].map(([k, list]) => `<div class="cal-week"><h3>Week of ${esc(k)}</h3>` + list.map((e) =>
+      `<div class="ev"><div class="d">${esc(day(e.date))}</div><div class="s">${esc(e.symbol)}<small>${esc(e.company)}</small></div>
+       <div><span class="kind ${esc(e.kind)}">${esc(e.kind === "corporate_action" ? e.what : KIND[e.kind])}</span>${e.new ? '<span class="new">NEW</span>' : ""}
+       <div>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.detail)}</a>` : esc(e.detail)}</div></div></div>`).join("") + "</div>").join("");
+  }
+
+  document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => {
+    filter = b.dataset.k;
+    document.querySelectorAll(".filters button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    if (data) render();
+  }));
+
+  (async () => {
+    try {
+      const r = await fetch(API + "reports", { credentials: "same-origin" });
+      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Sign in again to see your calendar." : "The calendar could not be loaded.");
+      const index = await r.json();
+      const latest = (index || [])[0];
+      if (!latest) { $("co-sub").textContent = "No reports yet. The calendar appears with the first morning's reports."; return; }
+      const c = await fetch(API + "file?key=" + encodeURIComponent(`reports/${latest.date}/calendar.json`), { credentials: "same-origin" });
+      if (!c.ok) { $("co-sub").textContent = "The calendar appears from the next morning's reports."; return; }
+      data = await c.json();
+      const ban = data.fo_ban && data.fo_ban.length ? ` In the F&O ban period${data.fo_ban_date ? " for " + data.fo_ban_date : ""}: ${data.fo_ban.join(", ")}.` : "";
+      $("co-sub").textContent = `From the reports of ${day(latest.date)}. Results dates appear once a company files its board meeting notice.${ban}`;
+      render();
+    } catch (e) { $("co-sub").textContent = e.message; }
+  })();
+})();
+</script>
+</body>
+</html>

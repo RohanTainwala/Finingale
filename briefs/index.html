@@ -226,20 +226,25 @@ details.day .tbl { margin-top: 8px; }
 .gate { text-align:center; padding: 40px 18px; }
 .gate h2 { margin-bottom: 8px; }
 .sr { position:absolute; left:-9999px; }
+.tabs { display:flex; gap:8px; margin: 4px 0 22px; }
+.tabs a { font: 600 14.5px var(--font-body); color: var(--evergreen); text-decoration:none; background: var(--white); border:1px solid var(--line);
+          border-radius: 999px; padding: 7px 16px; box-shadow: 0 3px 0 var(--mint-2); }
+.tabs a[aria-current="page"] { background: var(--evergreen); color: #fff; border-color: var(--evergreen); box-shadow: 0 3px 0 #082a1f; }
+.tabs a:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
 </style>
 </head>
 <body>
 <header class="site-nav">
   <div class="wrap">
-    <a href="index.html" class="brand" aria-label="Finingale home"><span class="brand-mark" aria-hidden="true"></span>Finingale</a>
+    <a href="/index.html" class="brand" aria-label="Finingale home"><span class="brand-mark" aria-hidden="true"></span>Finingale</a>
     <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
     <ul class="nav-links" id="nav-links">
-      <li><a href="articles.html">Articles</a></li>
-      <li><a href="calculators.html">Calculators</a></li>
-      <li><a href="dcf-model-builder.html">DCF model</a></li>
-      <li><a href="daily-scanner.html">Daily scanner</a></li>
-      <li><a href="index.html#digital-assets">Digital assets</a></li>
-      <li><a href="finingale-letstalk.html">Let's talk</a></li>
+      <li><a href="/articles.html">Articles</a></li>
+      <li><a href="/calculators.html">Calculators</a></li>
+      <li><a href="/dcf-model-builder.html">DCF model</a></li>
+      <li><a href="/daily-scanner.html">Daily scanner</a></li>
+      <li><a href="/index.html#digital-assets">Digital assets</a></li>
+      <li><a href="/finingale-letstalk.html">Let's talk</a></li>
     </ul>
   </div>
 </header>
@@ -252,6 +257,7 @@ details.day .tbl { margin-top: 8px; }
     with price context from the Finingale daily scanner. Upload the positions in the evening; download the reports in the morning.</p>
     <div class="chips" id="chips"><span class="chip">Loading…</span></div>
   </section>
+  <nav class="tabs" aria-label="Brief pages"><a href="/briefs/" aria-current="page">Reports</a><a href="/briefs/calendar.html">Calendar</a></nav>
 
   <div id="gate" hidden class="panel gate"></div>
 
@@ -287,8 +293,8 @@ details.day .tbl { margin-top: 8px; }
         <div id="preview"></div>
         <div class="actions">
           <button class="btn btn-primary" id="upload" disabled>Upload positions</button>
-          <a class="btn btn-soft btn-sm" href="positions_template.xlsx" download>Excel template</a>
-          <a class="btn btn-soft btn-sm" href="positions_template.csv" download>CSV template</a>
+          <a class="btn btn-soft btn-sm" href="/briefs/positions_template.xlsx" download>Excel template</a>
+          <a class="btn btn-soft btn-sm" href="/briefs/positions_template.csv" download>CSV template</a>
         </div>
         <div class="msg" id="upmsg" role="status" aria-live="polite"></div>
         <div class="meta" id="current"></div>
@@ -316,33 +322,33 @@ details.day .tbl { margin-top: 8px; }
       <div class="footer-col">
         <h4>Pages</h4>
         <ul>
-          <li><a href="index.html">Home</a></li>
-          <li><a href="articles.html">Articles</a></li>
-          <li><a href="calculators.html">Calculators</a></li>
-          <li><a href="dcf-model-builder.html">DCF model</a></li>
-          <li><a href="daily-scanner.html">Daily scanner</a></li>
-          <li><a href="index.html#digital-assets">Digital assets</a></li>
-          <li><a href="finingale-letstalk.html">Let's talk</a></li>
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/articles.html">Articles</a></li>
+          <li><a href="/calculators.html">Calculators</a></li>
+          <li><a href="/dcf-model-builder.html">DCF model</a></li>
+          <li><a href="/daily-scanner.html">Daily scanner</a></li>
+          <li><a href="/index.html#digital-assets">Digital assets</a></li>
+          <li><a href="/finingale-letstalk.html">Let's talk</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Popular tools</h4>
         <ul>
-          <li><a href="dcf-model-builder.html">DCF model builder</a></li>
-          <li><a href="calc-16-dcf.html">DCF valuation</a></li>
-          <li><a href="calc-17-gpu-fleet-economics.html">GPU fleet economics</a></li>
-          <li><a href="settlement_calc.html">Settlement cost analyser</a></li>
-          <li><a href="rwa_monitor.html">Tokenised asset monitor</a></li>
+          <li><a href="/dcf-model-builder.html">DCF model builder</a></li>
+          <li><a href="/calc-16-dcf.html">DCF valuation</a></li>
+          <li><a href="/calc-17-gpu-fleet-economics.html">GPU fleet economics</a></li>
+          <li><a href="/settlement_calc.html">Settlement cost analyser</a></li>
+          <li><a href="/rwa_monitor.html">Tokenised asset monitor</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Articles</h4>
         <ul>
-          <li><a href="article-01-the-investor-nobody-talks-about.html">The investor nobody talks about</a></li>
-          <li><a href="article-02-kelly-criterion.html">The Kelly criterion</a></li>
-          <li><a href="article-03-esg.html">Science and finance</a></li>
-          <li><a href="article-04-risk-free-rate.html">Risk-free, is it though?</a></li>
-          <li><a href="article-05-us-markets.html">The architecture of US markets</a></li>
+          <li><a href="/article-01-the-investor-nobody-talks-about.html">The investor nobody talks about</a></li>
+          <li><a href="/article-02-kelly-criterion.html">The Kelly criterion</a></li>
+          <li><a href="/article-03-esg.html">Science and finance</a></li>
+          <li><a href="/article-04-risk-free-rate.html">Risk-free, is it though?</a></li>
+          <li><a href="/article-05-us-markets.html">The architecture of US markets</a></li>
         </ul>
       </div>
     </div>

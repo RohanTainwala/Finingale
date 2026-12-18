@@ -7,3 +7,8 @@
 
 # Python
 __pycache__/
+
+# Briefs engine: local test output (positions and reports never go into the repository)
+briefs-engine/data/
+briefs-engine/reports/
+briefs-engine/storage/

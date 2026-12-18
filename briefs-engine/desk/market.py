@@ -107,6 +107,7 @@ def _context(closes: list[float], scan, as_of: str) -> dict | None:
         "pos20": round((last - lo20) / (hi20 - lo20), 3) if hi20 > lo20 else 0.5,
         "rsi": round(nums["rsi"], 1) if nums.get("rsi") is not None else None,
         "setups": [SETUP_NAMES.get(t, t) for t in tags],
+        "spark": [round(c, 2) for c in closes[-WINDOW:]],  # about 3 months, for the small chart
         "as_of": as_of,
     }
 
