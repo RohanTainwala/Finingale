@@ -41,18 +41,18 @@ def main() -> int:
     ap.add_argument("--config", default=os.path.join(run.HERE, "config.yaml"))
     a = ap.parse_args()
 
-    st = storage_from_env()
     cfg = run.load_cfg(a.config)
     data_dir = os.path.join(run.HERE, "data")
     os.makedirs(data_dir, exist_ok=True)
-    for key, name in STATE_FILES:          # bring the stored state down
+    # The source check reads only public feeds, so it needs no storage (its job has no keys).
+    st = storage_from_env() if a.cmd != "check" else None
+    for key, name in STATE_FILES if st else []:   # bring the stored state down
         raw = st.get(key)
         if raw:
             open(os.path.join(data_dir, name), "wb").write(raw)
     args = types.SimpleNamespace(now=a.now, fixture=a.fixture, no_alerts=True, since_hours=None)
     now = run._now(args)
     fetcher = Fetcher(a.fixture)
-    status = get_json(st, "status.json", {}) or {}
 
     if a.cmd == "check":
         items, health = collect(cfg, fetcher, [], [], run.bse_maps(cfg, args, fetcher))
@@ -79,6 +79,7 @@ def main() -> int:
             print(f"{'OK ' if str(v).startswith('ok') else 'FAIL'} {k}: {v}")
         return 0 if all(str(v).startswith("ok") for v in health.values()) else 1
 
+    status = get_json(st, "status.json", {}) or {}
     store = Store(os.path.join(data_dir, "desk.sqlite"))
     rc = 0
     rc = run.run_collect(cfg, args, store, fetcher)
