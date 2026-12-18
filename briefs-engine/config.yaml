@@ -84,8 +84,10 @@ press_feeds:
 
 # BSE announcements: companies that also trade on NSE, matched by ISIN; a filing
 # made on both exchanges is shown once (the NSE copy).
+# Off: BSE refuses GitHub's servers (HTTP 403, checked 18 Dec 2026). Turn on only
+# where the engine runs from a network BSE accepts.
 bse:
-  enabled: true
+  enabled: false
   pages: 3                        # newest 3 pages of BSE's feed each collection
 
 # NSE data API extras, fetched each morning: surveillance lists (ASM/GSM),
