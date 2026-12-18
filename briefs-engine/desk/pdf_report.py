@@ -76,7 +76,9 @@ h2 small { font: 400 8.8pt "Instrument Sans", sans-serif; color: #4A6358; margin
 .chip.new:after { content: " NEW"; font-weight: 700; font-size: 6.5pt; }
 .legend { color: #4A6358; font-size: 8pt; margin-top: 5px; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 9px; vertical-align: -1px; }
-.stock { padding: 0; overflow: hidden; }
+.stock { padding: 0; overflow: hidden; break-inside: auto; }
+.stock .hd, .stock .viz { break-inside: avoid; break-after: avoid; }
+.it { break-inside: avoid; }
 .stock .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 13px 8px;
              background: linear-gradient(180deg, #F1FAF4, #FFFFFF); border-bottom: 1px solid #E1EEE5; }
 .stock .nm { font: 800 12.5pt "Bricolage Grotesque", sans-serif; }
@@ -330,8 +332,12 @@ def _item(r, dupes=(), holding=""):
             + (f'<div class="sm">{e(sm)}</div>' if sm else "") + "</div>")
 
 
-def _stock_card(q, mine, ctx, a, ban, deals):
+def _stock_card(q, mine, ctx, a, ban, deals, vol=None, surv=""):
     tags = []
+    if surv:
+        tags.append(f'<span class="tag red">{e(surv)}</span>')
+    for f in (vol or {}).get("flags", []):
+        tags.append(f'<span class="tag warn">{e(f)}</span>')
     if a.get("size"):
         tags.append(f'<span class="tag">{e(a["size"])}</span>')
     if q.symbol in ban:
@@ -359,11 +365,14 @@ def _stock_card(q, mine, ctx, a, ban, deals):
             + (f'<div class="items">{items}</div>' if items else "") + foot + "</div>")
 
 
-def _quiet_table(quiet, prices, amfi):
+def _quiet_table(quiet, prices, amfi, vol=None, surveillance=None):
     rows = []
     for s in quiet:
         c = prices.get(s)
         size = (amfi.get(s) or {}).get("size", "")
+        flags = [(surveillance or {}).get(s, "")] + ((vol or {}).get(s, {}) or {}).get("flags", [])
+        if any(flags):
+            size += "".join(f'<br><span class="tag warn">{e(f)}</span>' for f in flags if f)
         if c:
             rows.append(f'<tr><td class="sym">{e(s)}</td><td class="muted">{e(size)}</td><td>{_spark(c.get("spark") or [], 110, 24)}</td>'
                         f'<td class="n">{c["close"]:,.2f}</td><td class="n">{_pct(c["d1_pct"])}</td><td class="n">{_pct(c["m1_pct"], False)}</td></tr>')
@@ -379,8 +388,8 @@ def _news(rows, n):
 
 
 def build_pdf_html(account, apos, rows, events, now, since, sample=False, prices=None, amfi=None,
-                   takeaways=None, lists=None):
-    prices, amfi, lists = prices or {}, amfi or {}, lists or {}
+                   takeaways=None, lists=None, vol=None, surveillance=None, flows=None):
+    prices, amfi, lists, vol, surveillance = prices or {}, amfi or {}, lists or {}, vol or {}, surveillance or {}
     ban = set(lists.get("ban") or ())
     deals = [d for d in lists.get("deals") or [] if d["symbol"] in apos]
     stock_rows = [r for r in rows if set(_syms(r)) & set(apos)]
@@ -425,10 +434,11 @@ def build_pdf_html(account, apos, rows, events, now, since, sample=False, prices
         for q in active:
             mine = sorted([r for r in stock_rows if q.symbol in _syms(r)], key=lambda r: (RANK[r["level"]], r["published"]))
             p.append(_stock_card(q, mine, prices.get(q.symbol), amfi.get(q.symbol) or {}, ban,
-                                 [d for d in deals if d["symbol"] == q.symbol]))
+                                 [d for d in deals if d["symbol"] == q.symbol], vol.get(q.symbol),
+                                 surveillance.get(q.symbol, "")))
     if quiet:
         p.append(f'<h2>No new filings or news<small>{len(quiet)} holding{"s" if len(quiet) != 1 else ""}</small></h2>'
-                 f'<div class="card">{_quiet_table(quiet, prices, amfi)}</div>')
+                 f'<div class="card">{_quiet_table(quiet, prices, amfi, vol, surveillance)}</div>')
 
     if deals:
         p.append('<h2>Bulk and block deals<small>previous session, NSE</small></h2><div class="card"><table><tr><th>Stock</th>'
@@ -445,8 +455,15 @@ def build_pdf_html(account, apos, rows, events, now, since, sample=False, prices
         if sec:
             p.append(f'<h2>Sector news<small>{e(b)}</small></h2><div class="card"><div class="items" style="padding:0">{_news(sec, 10)}</div></div>')
     mkt = [r for r in rows if "@MARKET" in _syms(r)]
-    if mkt:
-        p.append(f'<h2>Market news</h2><div class="card"><div class="items" style="padding:0">{_news(mkt, 12)}</div></div>')
+    flow = ""
+    if flows:
+        def cr(v):
+            return f'<b style="color:{UP if v >= 0 else DOWN}">{"+" if v >= 0 else "-"}Rs {abs(v):,.0f} cr</b>'
+        flow = (f'<div class="it" style="background:#F2FAF5;border-radius:8px;padding:7px 10px;margin-bottom:4px">'
+                f'<b>Institutional flows</b>{(" · " + e(flows["date"])) if flows.get("date") else ""}: '
+                f'FII/FPI net {cr(flows["fii"])} · DII net {cr(flows["dii"])} <span class="muted">(NSE provisional)</span></div>')
+    if mkt or flow:
+        p.append(f'<h2>Market news</h2><div class="card"><div class="items" style="padding:0">{flow}{_news(mkt, 12)}</div></div>')
 
     p.append("<h2>Upcoming events<small>next 14 days</small></h2>")
     if events:
@@ -463,7 +480,7 @@ def build_pdf_html(account, apos, rows, events, now, since, sample=False, prices
              'text and exchange data, without AI, and contain only figures that appear in the source. Every link was opened '
              'when this report was made; where an NSE document did not open, the company\'s NSE page is linked instead. '
              'The calendar shows events companies have announced; results dates appear once the board meeting notice is '
-             'filed. F&amp;O ban, bulk and block deal data are NSE\'s daily files. Prices are Yahoo Finance daily closes, '
+             'filed. F&amp;O ban, bulk and block deals, surveillance lists, FII and DII flows and volume and delivery figures are NSE\'s daily data; a volume or delivery flag compares the last session with the previous 20. Filings filed on both NSE and BSE are shown once. Prices are Yahoo Finance daily closes, '
              'which are unofficial and may be delayed; company size follows the AMFI list (top 100 large cap, 101 to 250 '
              'mid cap). Times are IST.<br><b>Disclaimer.</b> This brief summarises published information. It is not '
              f'investment advice or a recommendation to trade. Prepared by Finingale on {now:%d %b %Y} at {now:%H:%M} IST.</div>')

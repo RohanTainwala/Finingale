@@ -76,6 +76,28 @@ press_feeds:
   # Financial Express is off: its site refuses GitHub's servers (HTTP 403).
   # - {name: Financial Express Market, url: "https://www.financialexpress.com/market/feed/"}
   - {name: BusinessLine Markets,   url: "https://www.thehindubusinessline.com/markets/feeder/default.rss"}
+  # Regulators. SEBI items are matched to holdings by company name only (orders,
+  # penalties, settlements); RBI items appear as market news when they match the
+  # market keywords below (policy rate, liquidity, penalties on banks you hold).
+  - {name: SEBI updates,           url: "https://www.sebi.gov.in/sebirss.xml", category: regulator}
+  - {name: RBI press releases,     url: "https://www.rbi.org.in/pressreleases_rss.xml"}
+
+# BSE announcements: companies that also trade on NSE, matched by ISIN; a filing
+# made on both exchanges is shown once (the NSE copy).
+bse:
+  enabled: true
+  pages: 3                        # newest 3 pages of BSE's feed each collection
+
+# NSE data API extras, fetched each morning: surveillance lists (ASM/GSM),
+# the forward corporate-actions calendar, FII/DII flows.
+nse_api:
+  enabled: true
+
+# Unusual volume or delivery in the last session against the previous 20
+# (NSE's daily bhavcopy file; needs 10 sessions of history before flagging).
+volume_flags:
+  enabled: true
+  ratio: 2.5
 
 # News APIs: wider coverage than RSS, with articles tagged to NSE tickers.
 # Marketaux tags about 2,160 NSE companies (including small caps). Plans from

@@ -68,7 +68,7 @@ class Store:
         self.db.executemany("UPDATE items SET alerted=1 WHERE id=?", [(i,) for i in ids])
 
     def needs_summary(self, limit: int) -> list[sqlite3.Row]:
-        return self.db.execute("SELECT * FROM items WHERE level='high' AND summary IS NULL AND source='nse'"
+        return self.db.execute("SELECT * FROM items WHERE level='high' AND summary IS NULL AND source IN ('nse','bse')"
                                " AND symbols != '[]' ORDER BY published DESC LIMIT ?", (limit,)).fetchall()
 
     def set_summary(self, item_id: str, summary: str) -> None:
